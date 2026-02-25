@@ -1,0 +1,30 @@
+export interface OutfitItem {
+  id: string
+  type: string
+  subcategory: string
+  style: string
+  color: string
+  season: string
+  pattern: string
+  image_url: string
+  signedUrl?: string
+}
+
+export interface Outfit {
+  top: OutfitItem | null
+  bottom: OutfitItem | null
+  shoes: OutfitItem | null
+  outerwear: OutfitItem | null
+  reasoning: string
+}
+
+export interface OutfitProvider {
+  generateOutfit(
+    wardrobe: OutfitItem[],
+    occasion: string,
+    occasionDescription: string,
+    recentlyWornTopIds: string[],
+    lockedItemId?: string
+  ): Promise<Outfit[]>
+}
+
