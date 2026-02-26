@@ -53,16 +53,23 @@ export async function POST(req: Request) {
       })
     )
 
-    // Fetch recently worn tops
+    // Fetch recently worn tops for the same occasion (to avoid repetition)
     const { data: wornData } = await supabase
       .from('worn_outfits')
-      .select('top_id')
+      .select('top_id, bottom_id, shoes_id')
       .eq('user_id', userId)
+      .eq('occasion', occasion)
       .order('created_at', { ascending: false })
-      .limit(5)
+      .limit(10)
 
-    const recentlyWornTopIds = wornData?.map(w => w.top_id) || []
-    console.log("RECENTLY WORN:", recentlyWornTopIds)
+    const recentlyWornItemIds = new Set<string>()
+    wornData?.forEach(w => {
+      if (w.top_id) recentlyWornItemIds.add(w.top_id)
+      if (w.bottom_id) recentlyWornItemIds.add(w.bottom_id)
+      if (w.shoes_id) recentlyWornItemIds.add(w.shoes_id)
+    })
+    
+    console.log("RECENTLY WORN FOR", occasion, ":", Array.from(recentlyWornItemIds))
 
     // Get the outfit provider (Ollama or OpenAI based on env)
     const outfitProvider = getOutfitProvider()
@@ -72,7 +79,7 @@ export async function POST(req: Request) {
       wardrobeWithUrls as OutfitItem[],
       occasion,
       occasionDescription, // Pass the detailed description
-      recentlyWornTopIds,
+      Array.from(recentlyWornItemIds),
       lockedItemId
     )
 

@@ -184,7 +184,7 @@ export default function WardrobeSection({
     await fetchItems()
   }
 
-  const handleSave = async () => {
+const handleSave = async () => {
     
   if (!user) return
 
@@ -224,7 +224,7 @@ export default function WardrobeSection({
 
   const filePath = `${user.id}/${Date.now()}-${file.name}`
 
-  // 1️⃣ Upload image
+  // 1️⃣ Upload image to storage FIRST (to get a URL for the classifier)
   const { error: uploadError } = await supabase.storage
     .from('wardrobe')
     .upload(filePath, file)
@@ -234,19 +234,19 @@ export default function WardrobeSection({
     return
   }
 
-  // 2️⃣ Create temporary signed URL
-  const { data: signed } = await supabase.storage
+  // 2️⃣ Get signed URL for the uploaded image
+  const { data: signedData } = await supabase.storage
     .from('wardrobe')
-    .createSignedUrl(filePath, 60)
+    .createSignedUrl(filePath, 3600)
 
-  const imageUrl = signed?.signedUrl
-
-  if (!imageUrl) {
-    alert('Failed to generate image URL')
+  if (!signedData?.signedUrl) {
+    alert('Failed to get image URL')
     return
   }
 
-  // 3️⃣ Call AI classification API
+  const imageUrl = signedData.signedUrl
+
+  // 3️⃣ Call AI classification API with the signed URL
   const classifyRes = await fetch('/api/classify-item', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -254,7 +254,10 @@ export default function WardrobeSection({
   })
 
   if (!classifyRes.ok) {
-    alert('AI classification failed')
+    const errData = await classifyRes.json()
+    alert('AI classification failed: ' + (errData.error || 'Unknown error'))
+    // Clean up the uploaded image if classification failed
+    await supabase.storage.from('wardrobe').remove([filePath])
     return
   }
 

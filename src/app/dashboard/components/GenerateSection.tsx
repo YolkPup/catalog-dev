@@ -27,6 +27,9 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const [outfits, setOutfits] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
   const [emptyMessage, setEmptyMessage] = useState('')
+  const [actionLoading, setActionLoading] = useState<{[key: number]: boolean}>({})
+  const [actionMessage, setActionMessage] = useState<{[key: number]: string}>({})
+  const [actionType, setActionType] = useState<{[key: number]: 'success' | 'error'}>({})
 
   const handleGenerate = async () => {
     if (!user || !occasion) return
@@ -55,28 +58,94 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
     setLoading(false)
   }
 
-  const handleWear = async (o: any) => {
+  const handleWear = async (o: any, index: number) => {
     if (!user) return
 
-    await supabase.from('worn_outfits').insert({
+    setActionLoading(prev => ({ ...prev, [index]: true }))
+    setActionMessage(prev => ({ ...prev, [index]: '' }))
+
+    // Check if this outfit was already worn today
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+
+    const { data: existingOutfits } = await supabase
+      .from('worn_outfits')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('occasion', occasion)
+      .eq('top_id', o.top?.id)
+      .eq('bottom_id', o.bottom?.id)
+      .eq('shoes_id', o.shoes?.id)
+      .gte('created_at', today.toISOString())
+
+    if (existingOutfits && existingOutfits.length > 0) {
+      setActionLoading(prev => ({ ...prev, [index]: false }))
+      setActionType(prev => ({ ...prev, [index]: 'error' }))
+      setActionMessage(prev => ({ ...prev, [index]: 'Already worn this outfit today!' }))
+      return
+    }
+
+    const { error } = await supabase.from('worn_outfits').insert({
       user_id: user.id,
       occasion,
       top_id: o.top?.id,
       bottom_id: o.bottom?.id,
       shoes_id: o.shoes?.id,
     })
+
+    setActionLoading(prev => ({ ...prev, [index]: false }))
+
+    if (error) {
+      setActionType(prev => ({ ...prev, [index]: 'error' }))
+      setActionMessage(prev => ({ ...prev, [index]: 'Error: ' + error.message }))
+      return
+    }
+
+    setActionType(prev => ({ ...prev, [index]: 'success' }))
+    setActionMessage(prev => ({ ...prev, [index]: 'Worn! Great choice!' }))
   }
 
-  const handleSave = async (o: any) => {
+  const handleSave = async (o: any, index: number) => {
     if (!user) return
 
-    await supabase.from('saved_outfits').insert({
+    setActionLoading(prev => ({ ...prev, [index]: true }))
+    setActionMessage(prev => ({ ...prev, [index]: '' }))
+
+    // Check if this outfit is already saved
+    const { data: existingOutfits } = await supabase
+      .from('saved_outfits')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('occasion', occasion)
+      .eq('top_id', o.top?.id)
+      .eq('bottom_id', o.bottom?.id)
+      .eq('shoes_id', o.shoes?.id)
+
+    if (existingOutfits && existingOutfits.length > 0) {
+      setActionLoading(prev => ({ ...prev, [index]: false }))
+      setActionType(prev => ({ ...prev, [index]: 'error' }))
+      setActionMessage(prev => ({ ...prev, [index]: 'Already saved!' }))
+      return
+    }
+
+    const { error } = await supabase.from('saved_outfits').insert({
       user_id: user.id,
       occasion,
       top_id: o.top?.id,
       bottom_id: o.bottom?.id,
       shoes_id: o.shoes?.id,
     })
+
+    setActionLoading(prev => ({ ...prev, [index]: false }))
+
+    if (error) {
+      setActionType(prev => ({ ...prev, [index]: 'error' }))
+      setActionMessage(prev => ({ ...prev, [index]: 'Error: ' + error.message }))
+      return
+    }
+
+    setActionType(prev => ({ ...prev, [index]: 'success' }))
+    setActionMessage(prev => ({ ...prev, [index]: 'Saved!' }))
   }
 
   return (
@@ -214,19 +283,32 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                 {o.reasoning}
               </p>
 
-              <div className="flex gap-4">
+              {/* Action Feedback Message */}
+              {actionMessage[index] && (
+                <div className={`mb-4 p-3 rounded-xl text-sm text-center ${
+                  actionType[index] === 'success' 
+                    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                    : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                }`}>
+                  {actionMessage[index]}
+                </div>
+              )}
+
+              <div className="flex gap-4 relative z-10">
                 <button
-                  onClick={() => handleWear(o)}
-                  className="flex-1 py-3 rounded-2xl bg-black text-white dark:bg-white dark:text-black"
+                  onClick={() => handleWear(o, index)}
+                  disabled={actionLoading[index]}
+                  className="flex-1 py-3 rounded-2xl bg-black text-white dark:bg-white dark:text-black disabled:opacity-50 cursor-pointer relative z-20"
                 >
-                  Wear
+                  {actionLoading[index] ? '...' : 'Wear'}
                 </button>
 
                 <button
-                  onClick={() => handleSave(o)}
-                  className="flex-1 py-3 rounded-2xl bg-gray-200 dark:bg-gray-700"
+                  onClick={() => handleSave(o, index)}
+                  disabled={actionLoading[index]}
+                  className="flex-1 py-3 rounded-2xl bg-gray-200 dark:bg-gray-700 disabled:opacity-50 cursor-pointer relative z-20"
                 >
-                  Save
+                  {actionLoading[index] ? '...' : 'Save'}
                 </button>
               </div>
 

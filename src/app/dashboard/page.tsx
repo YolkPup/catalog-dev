@@ -4,6 +4,8 @@ import Sidebar from './components/Sidebar'
 import WardrobeSection from './components/WardrobeSection'
 import GenerateSection from './components/GenerateSection'
 import ProfileSection from './components/ProfileSection'
+import SavedOutfitsSection from './components/SavedOutfitsSection'
+import HistorySection from './components/HistorySection'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useRouter } from 'next/navigation'
@@ -21,7 +23,16 @@ export default function Dashboard() {
   const [editingItem, setEditingItem] = useState<any>(null)
   const [occasion, setOccasion] = useState('')
   const [outfit, setOutfit] = useState<any[]>([])
+  const [refreshKey, setRefreshKey] = useState(0)
   const router = useRouter()
+  
+  // Force refresh when switching to saved or history sections
+  const handleSectionChange = (section: typeof activeSection) => {
+    setActiveSection(section)
+    if (section === 'saved' || section === 'history') {
+      setRefreshKey(prev => prev + 1)
+    }
+  }
   
   
 
@@ -225,7 +236,7 @@ return (
   >  
     <Sidebar
       activeSection={activeSection}
-      setActiveSection={setActiveSection}
+      setActiveSection={handleSectionChange}
     />
 
     <div
@@ -251,11 +262,19 @@ return (
       )}
 
       {activeSection === 'saved' && (
-        <div>Saved Outfits (Coming Soon)</div>
+        <SavedOutfitsSection
+          key={refreshKey}
+          user={user}
+          items={items}
+        />
       )}
 
       {activeSection === 'history' && (
-        <div>Outfit History (Coming Soon)</div>
+        <HistorySection
+          key={refreshKey}
+          user={user}
+          items={items}
+        />
       )}
 
       {activeSection === 'profile' && (
