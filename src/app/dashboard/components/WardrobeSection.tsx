@@ -35,18 +35,34 @@ export default function WardrobeSection({
   const [color, setColor] = useState('')
   const [gender, setGender] = useState('')
   const [season, setSeason] = useState('')
+  const [selectedOccasions, setSelectedOccasions] = useState<string[]>([])
+
+  const OCCASION_OPTIONS = [
+    'Work', 'Casual', 'Date Night', 'Formal Event',
+    'Gym/Active', 'Party', 'Vacation', 'Interview'
+  ]
+
+  const toggleOccasion = (occ: string) => {
+    setSelectedOccasions(prev =>
+      prev.includes(occ)
+        ? prev.filter(o => o !== occ)
+        : [...prev, occ]
+    )
+  }
 
   const [editingItem, setEditingItem] = useState<any>(null)
   const [activeFilter, setActiveFilter] =
     useState<'all' | 'top' | 'bottom' | 'shoes'>('all')
 
   const [selectedItems, setSelectedItems] = useState<string[]>([])
+  const [deletingItemId, setDeletingItemId] = useState<string | null>(null)
 
   const resetForm = () => {
     setCategory('')
     setColor('')
     setGender('')
     setSeason('')
+    setSelectedOccasions([])
     setFile(null)
     setPreviewUrl(null)
     // Stop camera if running
@@ -68,12 +84,12 @@ export default function WardrobeSection({
   // =========================
   const startCamera = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: 'environment' } 
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' }
       })
       setCameraStream(stream)
       setShowCamera(true)
-      
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream
       }
@@ -85,16 +101,16 @@ export default function WardrobeSection({
 
   const capturePhoto = () => {
     if (!videoRef.current) return
-    
+
     const canvas = document.createElement('canvas')
     canvas.width = videoRef.current.videoWidth
     canvas.height = videoRef.current.videoHeight
-    
+
     const ctx = canvas.getContext('2d')
     if (!ctx) return
-    
+
     ctx.drawImage(videoRef.current, 0, 0)
-    
+
     canvas.toBlob((blob) => {
       if (blob) {
         const capturedFile = new File([blob], `camera-${Date.now()}.jpg`, {
@@ -129,6 +145,10 @@ export default function WardrobeSection({
     setColor(item.color || '')
     setGender(item.gender || '')
     setSeason(item.season || '')
+    // Parse existing occasions from comma-separated string
+    setSelectedOccasions(
+      item.occasion ? item.occasion.split(',').map((o: string) => o.trim()).filter(Boolean) : []
+    )
     setShowModal(true)
   }
 
@@ -168,12 +188,27 @@ export default function WardrobeSection({
   }
 
   const handleDelete = async (item: any) => {
-    if (!confirm('Delete this item?')) return
+    if (deletingItemId !== item.id) {
+      // First click — show confirmation
+      setDeletingItemId(item.id)
+      // Auto-cancel after 3 seconds
+      setTimeout(() => setDeletingItemId(prev => prev === item.id ? null : prev), 3000)
+      return
+    }
 
-    await supabase
+    // Second click — actually delete
+    setDeletingItemId(null)
+
+    const { error } = await supabase
       .from('clothing_items')
       .delete()
       .eq('id', item.id)
+
+    if (error) {
+      console.error('Delete error:', error)
+      alert('Delete failed: ' + error.message)
+      return
+    }
 
     if (item.image_url) {
       await supabase.storage
@@ -184,116 +219,120 @@ export default function WardrobeSection({
     await fetchItems()
   }
 
-const handleSave = async () => {
-    
-  if (!user) return
+  const handleSave = async () => {
 
-  // =========================
-  // UPDATE MODE
-  // =========================
-  if (editingItem) {
-    const { error } = await supabase
+    if (!user) return
+
+    // =========================
+    // UPDATE MODE
+    // =========================
+    if (editingItem) {
+      const { error } = await supabase
+        .from('clothing_items')
+        .update({
+          category,
+          color,
+          gender,
+          season,
+          occasion: selectedOccasions.join(','),
+        })
+        .eq('id', editingItem.id)
+
+      if (error) {
+        alert(error.message)
+        return
+      }
+
+      await fetchItems()
+      setEditingItem(null)
+      resetForm()
+      setShowModal(false)
+      return
+    }
+
+    // =========================
+    // CREATE MODE (AI TAGGING)
+    // =========================
+    if (!file) {
+      alert('Select image')
+      return
+    }
+
+    const filePath = `${user.id}/${Date.now()}-${file.name}`
+
+    // 1️⃣ Upload image to storage FIRST (to get a URL for the classifier)
+    const { error: uploadError } = await supabase.storage
+      .from('wardrobe')
+      .upload(filePath, file)
+
+    if (uploadError) {
+      alert(uploadError.message)
+      return
+    }
+
+    // 2️⃣ Get signed URL for the uploaded image
+    const { data: signedData } = await supabase.storage
+      .from('wardrobe')
+      .createSignedUrl(filePath, 3600)
+
+    if (!signedData?.signedUrl) {
+      alert('Failed to get image URL')
+      return
+    }
+
+    const imageUrl = signedData.signedUrl
+
+    // 3️⃣ Call AI classification API with the signed URL
+    const classifyRes = await fetch('/api/classify-item', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageUrl }),
+    })
+
+    if (!classifyRes.ok) {
+      const errData = await classifyRes.json()
+      alert('AI classification failed: ' + (errData.error || 'Unknown error'))
+      // Clean up the uploaded image if classification failed
+      await supabase.storage.from('wardrobe').remove([filePath])
+      return
+    }
+
+    const attributes = await classifyRes.json()
+
+    // 4️⃣ Insert structured AI attributes
+    const { error: dbError } = await supabase
       .from('clothing_items')
-      .update({
-        category,
-        color,
-        gender,
-        season,
+      .insert({
+        user_id: user.id,
+        image_url: filePath,
+        type: attributes.type,
+        subcategory: attributes.subcategory,
+        style: attributes.style,
+        color: attributes.color,
+        season: attributes.season,
+        pattern: attributes.pattern,
+        gender: attributes.gender || 'unisex',
+        // Additional AI-generated attributes
+        fit: attributes.fit || 'regular',
+        material: attributes.material || 'cotton',
+        neckline: attributes.neckline || 'round',
+        sleeve_length: attributes.sleeveLength || 'short',
+        // Use user-selected occasions if any, otherwise fall back to AI tag
+        occasion: selectedOccasions.length > 0
+          ? selectedOccasions.join(',')
+          : (attributes.occasion || 'casual'),
+        details: attributes.details || 'solid',
       })
-      .eq('id', editingItem.id)
 
-    if (error) {
-      alert(error.message)
+    if (dbError) {
+      alert(dbError.message)
       return
     }
 
     await fetchItems()
-    setEditingItem(null)
     resetForm()
     setShowModal(false)
-    return
   }
-
-  // =========================
-  // CREATE MODE (AI TAGGING)
-  // =========================
-  if (!file) {
-    alert('Select image')
-    return
-  }
-
-  const filePath = `${user.id}/${Date.now()}-${file.name}`
-
-  // 1️⃣ Upload image to storage FIRST (to get a URL for the classifier)
-  const { error: uploadError } = await supabase.storage
-    .from('wardrobe')
-    .upload(filePath, file)
-
-  if (uploadError) {
-    alert(uploadError.message)
-    return
-  }
-
-  // 2️⃣ Get signed URL for the uploaded image
-  const { data: signedData } = await supabase.storage
-    .from('wardrobe')
-    .createSignedUrl(filePath, 3600)
-
-  if (!signedData?.signedUrl) {
-    alert('Failed to get image URL')
-    return
-  }
-
-  const imageUrl = signedData.signedUrl
-
-  // 3️⃣ Call AI classification API with the signed URL
-  const classifyRes = await fetch('/api/classify-item', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ imageUrl }),
-  })
-
-  if (!classifyRes.ok) {
-    const errData = await classifyRes.json()
-    alert('AI classification failed: ' + (errData.error || 'Unknown error'))
-    // Clean up the uploaded image if classification failed
-    await supabase.storage.from('wardrobe').remove([filePath])
-    return
-  }
-
-  const attributes = await classifyRes.json()
-
-  // 4️⃣ Insert structured AI attributes
-  const { error: dbError } = await supabase
-    .from('clothing_items')
-    .insert({
-      user_id: user.id,
-      image_url: filePath,
-      type: attributes.type,
-      subcategory: attributes.subcategory,
-      style: attributes.style,
-      color: attributes.color,
-      season: attributes.season,
-      pattern: attributes.pattern,
-      gender: attributes.gender || 'unisex',
-      // Additional AI-generated attributes
-      fit: attributes.fit || 'regular',
-      material: attributes.material || 'cotton',
-      neckline: attributes.neckline || 'round',
-      sleeve_length: attributes.sleeveLength || 'short',
-      occasion: attributes.occasion || 'casual',
-      details: attributes.details || 'solid',
-    })
-
-  if (dbError) {
-    alert(dbError.message)
-    return
-  }
-
-  await fetchItems()
-  resetForm()
-  setShowModal(false)
-}
 
   const safeItems = Array.isArray(items) ? items : []
 
@@ -335,11 +374,10 @@ const handleSave = async () => {
           <button
             key={type}
             onClick={() => setActiveFilter(type as any)}
-            className={`px-4 py-2 rounded-full text-sm capitalize ${
-              activeFilter === type
-                ? 'bg-black text-white dark:bg-white dark:text-black'
-                : 'bg-gray-200 dark:bg-gray-800'
-            }`}
+            className={`px-4 py-2 rounded-full text-sm capitalize ${activeFilter === type
+              ? 'bg-black text-white dark:bg-white dark:text-black'
+              : 'bg-gray-200 dark:bg-gray-800'
+              }`}
           >
             {type}
           </button>
@@ -374,10 +412,13 @@ const handleSave = async () => {
               </button>
 
               <button
-                onClick={() => handleDelete(item)}
-                className="bg-black/70 text-white text-xs px-3 py-1 rounded-full hover:bg-red-600"
+                onClick={(e) => { e.stopPropagation(); handleDelete(item); }}
+                className={`text-xs px-3 py-1 rounded-full transition-all ${deletingItemId === item.id
+                  ? 'bg-red-600 text-white animate-pulse'
+                  : 'bg-black/70 text-white hover:bg-red-600'
+                  }`}
               >
-                Delete
+                {deletingItemId === item.id ? 'Confirm?' : 'Delete'}
               </button>
 
             </div>
@@ -388,10 +429,10 @@ const handleSave = async () => {
             />
 
             <div className="p-4">
-              <p className="text-sm font-medium">
+              <p className="text-sm font-medium capitalize">
                 {item.subcategory || item.category || item.type}
               </p>
-              <p className="text-xs opacity-60">
+              <p className="text-xs opacity-60 capitalize">
                 {item.color}
               </p>
             </div>
@@ -416,22 +457,20 @@ const handleSave = async () => {
                 <button
                   type="button"
                   onClick={() => { stopCamera(); document.getElementById('file-input')?.click() }}
-                  className={`flex-1 py-2 rounded-xl text-sm ${
-                    !showCamera 
-                      ? 'bg-black text-white dark:bg-white dark:text-black' 
-                      : 'bg-gray-200 dark:bg-gray-700'
-                  }`}
+                  className={`flex-1 py-2 rounded-xl text-sm ${!showCamera
+                    ? 'bg-black text-white dark:bg-white dark:text-black'
+                    : 'bg-gray-200 dark:bg-gray-700'
+                    }`}
                 >
                   📁 Upload
                 </button>
                 <button
                   type="button"
                   onClick={startCamera}
-                  className={`flex-1 py-2 rounded-xl text-sm ${
-                    showCamera 
-                      ? 'bg-black text-white dark:bg-white dark:text-black' 
-                      : 'bg-gray-200 dark:bg-gray-700'
-                  }`}
+                  className={`flex-1 py-2 rounded-xl text-sm ${showCamera
+                    ? 'bg-black text-white dark:bg-white dark:text-black'
+                    : 'bg-gray-200 dark:bg-gray-700'
+                    }`}
                 >
                   📷 Camera
                 </button>
@@ -441,10 +480,10 @@ const handleSave = async () => {
             {/* CAMERA VIEW */}
             {showCamera && !previewUrl && (
               <div className="relative rounded-xl overflow-hidden bg-black">
-                <video 
+                <video
                   ref={videoRef}
-                  autoPlay 
-                  playsInline 
+                  autoPlay
+                  playsInline
                   className="w-full h-64 object-cover"
                 />
                 <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-4">
@@ -469,9 +508,9 @@ const handleSave = async () => {
             {/* PREVIEW */}
             {(previewUrl || editingItem) && (
               <div className="relative rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800">
-                <img 
-                  src={previewUrl || editingItem?.signedUrl} 
-                  alt="Preview" 
+                <img
+                  src={previewUrl || editingItem?.signedUrl}
+                  alt="Preview"
                   className="w-full h-64 object-cover"
                 />
                 {!editingItem && (
@@ -529,6 +568,29 @@ const handleSave = async () => {
               <option value="Summer">Summer</option>
               <option value="Winter">Winter</option>
             </select>
+
+            {/* OCCASION MULTI-SELECT */}
+            <div>
+              <label className="block text-sm font-medium mb-2 opacity-70">Suitable Occasions</label>
+              <div className="flex flex-wrap gap-2">
+                {OCCASION_OPTIONS.map(occ => (
+                  <button
+                    key={occ}
+                    type="button"
+                    onClick={() => toggleOccasion(occ)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${selectedOccasions.includes(occ)
+                      ? 'bg-black text-white dark:bg-white dark:text-black'
+                      : 'bg-gray-100 dark:bg-gray-800 opacity-60 hover:opacity-100'
+                      }`}
+                  >
+                    {occ}
+                  </button>
+                ))}
+              </div>
+              {selectedOccasions.length === 0 && (
+                <p className="text-xs opacity-40 mt-1">AI will auto-tag if none selected</p>
+              )}
+            </div>
 
             <div className="flex gap-4">
               <button

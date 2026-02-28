@@ -6,7 +6,7 @@ import { OutfitProvider, Outfit, OutfitItem } from './OutfitProvider'
 // ============================================
 const OCCASION_TO_STYLE: Record<string, string[]> = {
   'work': ['formal', 'business', 'professional'],
-  'business': ['formal', 'business', 'professional'], 
+  'business': ['formal', 'business', 'professional'],
   'office': ['formal', 'business', 'professional'],
   'interview': ['formal', 'business', 'professional'],
   'formal': ['formal', 'dressy'],
@@ -27,44 +27,43 @@ const OCCASION_TO_STYLE: Record<string, string[]> = {
   'travel': ['casual', 'sporty', 'comfortable'],
   'vacation': ['casual', 'resort', 'comfortable'],
   'beach': ['casual', 'resort'],
-  'date day': ['casual', 'smart-casual', 'dressy'],
 }
 
 // ============================================
 // SUB-CATEGORY RESTRICTIONS - WHAT NOT TO WEAR
 // ============================================
-const OCCASION_RESTRICTIONS: Record<string, { 
-  excludeSubcategories?: string[], 
+const OCCASION_RESTRICTIONS: Record<string, {
+  excludeSubcategories?: string[],
   excludeStyles?: string[],
   requireSubcategories?: string[]
 }> = {
   'interview': {
-    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'tshirt', 't-shirt', 'gym', 'athletic'],
+    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'tshirt', 't-shirt', 'gym', 'athletic', 'sporty'],
     excludeStyles: ['casual', 'sporty', 'lounge', 'athletic'],
     requireSubcategories: ['shirt', 'blouse', 'pant', 'trouser', 'slack', 'suit', 'dress']
   },
   'work': {
-    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'gym', 'athletic'],
+    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'gym', 'athletic', 'sporty'],
     excludeStyles: ['sporty', 'lounge', 'athletic']
   },
   'office': {
-    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'gym', 'athletic'],
+    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'gym', 'athletic', 'sporty'],
     excludeStyles: ['sporty', 'lounge', 'athletic']
   },
   'formal': {
-    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'tshirt', 'gym', 'athletic', 'jean'],
+    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'tshirt', 'gym', 'athletic', 'jean', 'sporty'],
     excludeStyles: ['casual', 'sporty', 'lounge', 'athletic']
   },
   'formal event': {
-    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'tshirt', 'gym', 'athletic', 'jean'],
+    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'tshirt', 'gym', 'athletic', 'jean', 'sporty'],
     excludeStyles: ['casual', 'sporty', 'lounge', 'athletic']
   },
   'wedding': {
-    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'gym', 'athletic', 'jean'],
+    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'gym', 'athletic', 'jean', 'sporty'],
     excludeStyles: ['sporty', 'lounge', 'athletic']
   },
   'gala': {
-    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'tshirt', 'gym', 'athletic', 'jean'],
+    excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'tshirt', 'gym', 'athletic', 'jean', 'sporty'],
     excludeStyles: ['casual', 'sporty', 'lounge', 'athletic']
   },
   'gym': {
@@ -77,27 +76,78 @@ const OCCASION_RESTRICTIONS: Record<string, {
     excludeStyles: ['formal', 'business', 'dressy', 'ethnic']
   },
   'casual': {
-    // Casual is flexible - no restrictions
+    excludeSubcategories: ['gym', 'athletic', 'sporty', 'sweatpant', 'jogger', 'track'],
+    excludeStyles: ['athletic', 'sporty']
   },
   'date night': {
-    excludeSubcategories: ['sweatpant', 'jogger', 'gym', 'athletic', 'shorts'],
+    excludeSubcategories: ['sweatpant', 'jogger', 'gym', 'athletic', 'shorts', 'sporty'],
     excludeStyles: ['sporty', 'lounge', 'athletic']
   },
   'party': {
-    excludeSubcategories: ['sweatpant', 'jogger', 'gym', 'athletic'],
+    excludeSubcategories: ['sweatpant', 'jogger', 'gym', 'athletic', 'sporty'],
     excludeStyles: ['lounge']
   }
 }
 
+// ============================================
+// OCCASION COMPATIBILITY - WHICH ITEM OCCASIONS ARE OK FOR WHICH OUTFIT OCCASION
+// ============================================
+const OCCASION_COMPATIBILITY: Record<string, string[]> = {
+  'work': ['formal', 'business', 'professional', 'everyday'],
+  'office': ['formal', 'business', 'professional', 'everyday'],
+  'interview': ['formal', 'business', 'professional'],
+  'formal': ['formal', 'wedding', 'party', 'date-night'],
+  'formal event': ['formal', 'wedding', 'party', 'date-night'],
+  'date night': ['date-night', 'party', 'formal', 'casual'],
+  'casual': ['casual', 'everyday', 'lounge', 'travel', 'festival'],
+  'gym/active': ['gym', 'workout', 'sporty'],
+  'gym': ['gym', 'workout', 'sporty'],
+  'workout': ['gym', 'workout', 'sporty'],
+  'party': ['party', 'date-night', 'festival', 'formal'],
+  'vacation': ['casual', 'beach', 'travel', 'everyday', 'festival'],
+  'home': ['casual', 'lounge', 'everyday'],
+}
+
 // Check if item is appropriate for occasion
 function isItemAllowedForOccasion(item: OutfitItem, occasion: string): { allowed: boolean, reason: string } {
-  const restriction = OCCASION_RESTRICTIONS[occasion.toLowerCase()]
-  if (!restriction) return { allowed: true, reason: '' }
-  
+  const occasionLower = occasion.toLowerCase()
   const subcategory = (item.subcategory || '').toLowerCase()
   const style = (item.style || '').toLowerCase()
   const type = (item.type || '').toLowerCase()
-  
+  const itemOccasion = (item.occasion || '').toLowerCase()
+
+  // 1. Check item's occasion tag(s)
+  if (itemOccasion) {
+    // User-tagged items have comma-separated occasion names (e.g., "Work,Casual,Date Night")
+    const itemOccasions = itemOccasion.split(',').map(o => o.trim().toLowerCase())
+
+    // If item has user-selected occasions, check if target occasion is in the list
+    const isUserTagged = itemOccasions.some(o =>
+      ['work', 'casual', 'date night', 'formal event', 'gym/active', 'party', 'vacation', 'interview'].includes(o)
+    )
+
+    if (isUserTagged) {
+      // User explicitly tagged this item — only allow if target occasion matches
+      if (!itemOccasions.includes(occasionLower)) {
+        return { allowed: false, reason: `User-tagged for [${itemOccasions.join(', ')}], not '${occasion}'` }
+      }
+      // Occasion matches — skip AI compatibility check, go straight to subcategory/style restrictions
+    } else {
+      // Fall back to AI compatibility map for old AI-tagged items (single words like 'casual', 'sporty')
+      const compatibleOccasions = OCCASION_COMPATIBILITY[occasionLower]
+      if (compatibleOccasions) {
+        const anyCompatible = itemOccasions.some(o => compatibleOccasions.includes(o))
+        if (!anyCompatible) {
+          return { allowed: false, reason: `Item occasion '${itemOccasion}' not compatible with '${occasion}'` }
+        }
+      }
+    }
+  }
+
+  // 2. Check subcategory and style restrictions
+  const restriction = OCCASION_RESTRICTIONS[occasionLower]
+  if (!restriction) return { allowed: true, reason: '' }
+
   // Check exclude subcategories
   if (restriction.excludeSubcategories) {
     for (const exclude of restriction.excludeSubcategories) {
@@ -106,7 +156,7 @@ function isItemAllowedForOccasion(item: OutfitItem, occasion: string): { allowed
       }
     }
   }
-  
+
   // Check exclude styles
   if (restriction.excludeStyles) {
     for (const exclude of restriction.excludeStyles) {
@@ -115,7 +165,7 @@ function isItemAllowedForOccasion(item: OutfitItem, occasion: string): { allowed
       }
     }
   }
-  
+
   // Check require subcategories (if specified, item MUST match one)
   if (restriction.requireSubcategories && restriction.requireSubcategories.length > 0) {
     let matches = false
@@ -129,7 +179,7 @@ function isItemAllowedForOccasion(item: OutfitItem, occasion: string): { allowed
       return { allowed: false, reason: `Does not match required subcategories` }
     }
   }
-  
+
   return { allowed: true, reason: '' }
 }
 
@@ -137,12 +187,12 @@ function isItemAllowedForOccasion(item: OutfitItem, occasion: string): { allowed
 // COLOR HANDLING
 // ============================================
 const NEUTRAL_COLORS = new Set([
-  'black', 'white', 'grey', 'gray', 'beige', 'navy', 'brown', 
+  'black', 'white', 'grey', 'gray', 'beige', 'navy', 'brown',
   'cream', 'tan', 'khaki', 'olive', 'charcoal', 'ivory', 'sand', 'denim'
 ])
 
 const BOLD_COLORS = new Set([
-  'red', 'blue', 'green', 'yellow', 'orange', 'purple', 'pink', 
+  'red', 'blue', 'green', 'yellow', 'orange', 'purple', 'pink',
   'maroon', 'teal', 'burgundy', 'mustard', 'coral', 'cyan', 'magenta',
   'bright', 'neon', 'gold', 'silver'
 ])
@@ -150,24 +200,24 @@ const BOLD_COLORS = new Set([
 function normalizeType(type: string): string {
   if (!type) return 'unknown'
   const t = type.toLowerCase().trim()
-  if (t.includes('top') || t.includes('shirt') || t.includes('blouse') || 
-      t.includes('t-shirt') || t.includes('tshirt') || t.includes('sweater') || 
-      t.includes('hoodie') || t.includes('jacket') || t.includes('coat') ||
-      t.includes('sweatshirt') || t.includes('tank') || t.includes('polo')) {
+  if (t.includes('top') || t.includes('shirt') || t.includes('blouse') ||
+    t.includes('t-shirt') || t.includes('tshirt') || t.includes('sweater') ||
+    t.includes('hoodie') || t.includes('jacket') || t.includes('coat') ||
+    t.includes('sweatshirt') || t.includes('tank') || t.includes('polo')) {
     return 'top'
   }
-  if (t.includes('bottom') || t.includes('pant') || t.includes('jean') || 
-      t.includes('trouser') || t.includes('short') || t.includes('skirt') ||
-      t.includes('cargo') || t.includes('jogger') || t.includes('sweatpant')) {
+  if (t.includes('bottom') || t.includes('pant') || t.includes('jean') ||
+    t.includes('trouser') || t.includes('short') || t.includes('skirt') ||
+    t.includes('cargo') || t.includes('jogger') || t.includes('sweatpant')) {
     return 'bottom'
   }
-  if (t.includes('shoe') || t.includes('sneaker') || t.includes('boot') || 
-      t.includes('heel') || t.includes('sandal') || t.includes('loafer') ||
-      t.includes('flip')) {
+  if (t.includes('shoe') || t.includes('sneaker') || t.includes('boot') ||
+    t.includes('heel') || t.includes('sandal') || t.includes('loafer') ||
+    t.includes('flip')) {
     return 'shoes'
   }
-  if (t.includes('outer') || t.includes('jacket') || t.includes('coat') || 
-      t.includes('blazer') || t.includes('cardigan') || t.includes('hoodie')) {
+  if (t.includes('outer') || t.includes('jacket') || t.includes('coat') ||
+    t.includes('blazer') || t.includes('cardigan') || t.includes('hoodie')) {
     return 'outerwear'
   }
   return t // Return as-is if can't determine
@@ -212,27 +262,27 @@ export class OllamaOutfitProvider implements OutfitProvider {
     console.log('[OUTFIT] Generating outfits for:', occasion)
     console.log('[OUTFIT] Context description:', occasionDescription)
     console.log('[OUTFIT] Total items in wardrobe:', wardrobe.length)
-    
+
     // Normalize all items by type
     const normalizedWardrobe = wardrobe.map(item => ({
       ...item,
       normalizedType: normalizeType(item.type || item.subcategory || '')
     }))
-    
+
     // Filter by normalized type
     const tops = normalizedWardrobe.filter(item => item.normalizedType === 'top')
     const bottoms = normalizedWardrobe.filter(item => item.normalizedType === 'bottom')
     const shoes = normalizedWardrobe.filter(item => item.normalizedType === 'shoes')
     const outerwear = normalizedWardrobe.filter(item => item.normalizedType === 'outerwear')
-    
+
     console.log(`[OUTFIT] Filtered: ${tops.length} tops, ${bottoms.length} bottoms, ${shoes.length} shoes`)
-    
+
     // If not enough items, try to use subcategory
     if (tops.length < 2 || bottoms.length < 2) {
       console.log('[OUTFIT] Trying fallback type detection...')
       return this.fallbackTypeDetection(wardrobe, occasion, occasionDescription, recentlyWornTopIds)
     }
-    
+
     // Use AI to generate smart outfit suggestions
     try {
       const outfits = await this.aiGenerateOutfits(
@@ -246,14 +296,14 @@ export class OllamaOutfitProvider implements OutfitProvider {
         recentlyWornTopIds,
         lockedItemId
       )
-      
+
       if (outfits.length > 0) {
         return outfits
       }
     } catch (err) {
       console.error('[OUTFIT] AI generation failed:', err)
     }
-    
+
     // Fallback to algorithmic matching
     console.log('[OUTFIT] Using algorithmic matching...')
     return this.algorithmicMatch(tops, bottoms, shoes, outerwear, occasion, occasionDescription, recentlyWornTopIds)
@@ -275,39 +325,63 @@ export class OllamaOutfitProvider implements OutfitProvider {
   ): Promise<Outfit[]> {
     const occasionLower = occasion.toLowerCase()
     const targetStyles = OCCASION_TO_STYLE[occasionLower] || ['casual']
-    
-    // Prepare wardrobe summary for AI
-    const wardrobeSummary = {
-      tops: tops.map(t => ({ id: t.id, subcategory: t.subcategory, style: t.style, color: t.color })),
-      bottoms: bottoms.map(b => ({ id: b.id, subcategory: b.subcategory, style: b.style, color: b.color })),
-      shoes: shoes.map(s => ({ id: s.id, subcategory: s.subcategory, style: s.style, color: s.color })),
-      outerwear: outerwear.map(o => ({ id: o.id, subcategory: o.subcategory, style: o.style, color: o.color }))
+
+    // Pre-filter items by occasion restrictions BEFORE sending to AI
+    const safeTops = tops.filter(t => {
+      const check = isItemAllowedForOccasion(t, occasion)
+      if (!check.allowed) console.log(`[OUTFIT] AI-filter rejected top "${t.subcategory}" (occasion: ${t.occasion}): ${check.reason}`)
+      return check.allowed
+    })
+    const safeBottoms = bottoms.filter(b => {
+      const check = isItemAllowedForOccasion(b, occasion)
+      if (!check.allowed) console.log(`[OUTFIT] AI-filter rejected bottom "${b.subcategory}" (occasion: ${b.occasion}): ${check.reason}`)
+      return check.allowed
+    })
+    const safeShoes = shoes.filter(s => isItemAllowedForOccasion(s, occasion).allowed)
+    const safeOuterwear = outerwear.filter(o => isItemAllowedForOccasion(o, occasion).allowed)
+
+    // STRICT: No fallback — only use filtered items
+    const finalTops = safeTops
+    const finalBottoms = safeBottoms
+    const finalShoes = safeShoes
+    const finalOuterwear = safeOuterwear
+
+    console.log(`[OUTFIT] AI pre-filter: ${finalTops.length}/${tops.length} tops, ${finalBottoms.length}/${bottoms.length} bottoms for ${occasion}`)
+
+    // If no items left after filtering, return empty
+    if (finalTops.length === 0 || finalBottoms.length === 0) {
+      console.log('[OUTFIT] No items left after strict occasion filter')
+      return []
     }
-    
+
+    // Prepare wardrobe summary for AI (only occasion-appropriate items)
+    const wardrobeSummary = {
+      tops: finalTops.map(t => ({ id: t.id, subcategory: t.subcategory, style: t.style, color: t.color, occasion: t.occasion })),
+      bottoms: finalBottoms.map(b => ({ id: b.id, subcategory: b.subcategory, style: b.style, color: b.color, occasion: b.occasion })),
+      shoes: finalShoes.map(s => ({ id: s.id, subcategory: s.subcategory, style: s.style, color: s.color, occasion: s.occasion })),
+      outerwear: finalOuterwear.map(o => ({ id: o.id, subcategory: o.subcategory, style: o.style, color: o.color, occasion: o.occasion }))
+    }
+
     const prompt = `You are a fashion stylist AI. Generate 3 perfect outfit combinations.
 
 OCCASION: ${occasion}
 OCCASION CONTEXT: ${occasionDescription}
 STYLE PREFERENCE: ${targetStyles.join(', ')}
 
-STRICT RULES - DO NOT VIOLATE:
-${OCCASION_RESTRICTIONS[occasionLower] ? `- EXCLUDE THESE SUB-CATEGORIES: ${OCCASION_RESTRICTIONS[occasionLower].excludeSubcategories?.join(', ') || 'none'}
-- EXCLUDE THESE STYLES: ${OCCASION_RESTRICTIONS[occasionLower].excludeStyles?.join(', ') || 'none'}
-- REQUIRED SUB-CATEGORIES: ${OCCASION_RESTRICTIONS[occasionLower].requireSubcategories?.join(', ') || 'any'}` : '- No restrictions'}
+IMPORTANT: All items below have been PRE-FILTERED for the "${occasion}" occasion. 
+ONLY use items from this list. Every item here is tagged as suitable for "${occasion}".
 
-USER'S WARDROBE:
+USER'S WARDROBE (pre-filtered for ${occasion}):
 ${JSON.stringify(wardrobeSummary, null, 2)}
 
-IMPORTANT: 
-- DO NOT suggest sweatpants, joggers, hoodies, t-shirts, gym wear, or athletic wear for interviews, work, formal events
-- For INTERVIEW: Only suggest dress shirts, blouses, dress pants, trousers, suits
-- For WORK/OFFICE: Avoid casual items like sweatshirts, hoodies, shorts
+RULES:
 - Each outfit MUST have exactly one TOP and one BOTTOM
+- ONLY use item IDs from the wardrobe above
 - Match colors harmoniously
-- Match styles to occasion
+- Try to use different items across the 3 outfits
 - Avoid recently worn: ${JSON.stringify(recentlyWornTopIds)}
 
-Return ONLY valid JSON array with exactly 3 outfits:
+Return ONLY a valid JSON array with exactly 3 outfits (or fewer if not enough items):
 
 [
   {
@@ -331,7 +405,7 @@ Return ONLY valid JSON array with exactly 3 outfits:
       })
 
       const data = await response.json()
-      
+
       if (data.error) {
         console.error('[OUTFIT] Ollama error:', data.error)
         return []
@@ -348,18 +422,18 @@ Return ONLY valid JSON array with exactly 3 outfits:
       }
 
       const suggestions = JSON.parse(match[0])
-      
+
       // Convert to Outfit objects
       const outfits: Outfit[] = suggestions.slice(0, 3).map((s: any) => {
-        const top = tops.find(t => t.id === s.topId) || tops.find(t => t.id === s.topId?.toString())
-        const bottom = bottoms.find(b => b.id === s.bottomId) || bottoms.find(b => b.id === s.bottomId?.toString())
-        const shoe = s.shoesId ? (shoes.find(shoe => shoe.id === s.shoesId) || shoes.find(shoe => shoe.id === s.shoesId?.toString())) : null
-        
+        const top = finalTops.find(t => t.id === s.topId) || finalTops.find(t => t.id === s.topId?.toString())
+        const bottom = finalBottoms.find(b => b.id === s.bottomId) || finalBottoms.find(b => b.id === s.bottomId?.toString())
+        const shoe = s.shoesId ? (finalShoes.find(shoe => shoe.id === s.shoesId) || finalShoes.find(shoe => shoe.id === s.shoesId?.toString())) : null
+
         if (!top || !bottom) {
           console.log('[OUTFIT] Missing item - topId:', s.topId, 'bottomId:', s.bottomId)
           return null
         }
-        
+
         return {
           top,
           bottom,
@@ -391,30 +465,30 @@ Return ONLY valid JSON array with exactly 3 outfits:
     const tops = wardrobe.filter(item => {
       const sub = (item.subcategory || '').toLowerCase()
       return sub.includes('shirt') || sub.includes('top') || sub.includes('blouse') ||
-             sub.includes('t-shirt') || sub.includes('sweater') || sub.includes('hoodie') ||
-             sub.includes('jacket') || sub.includes('coat') || sub.includes('sweatshirt')
+        sub.includes('t-shirt') || sub.includes('sweater') || sub.includes('hoodie') ||
+        sub.includes('jacket') || sub.includes('coat') || sub.includes('sweatshirt')
     })
-    
+
     const bottoms = wardrobe.filter(item => {
       const sub = (item.subcategory || '').toLowerCase()
       return sub.includes('pant') || sub.includes('jean') || sub.includes('trouser') ||
-             sub.includes('short') || sub.includes('skirt') || sub.includes('cargo')
+        sub.includes('short') || sub.includes('skirt') || sub.includes('cargo')
     })
-    
+
     const shoes = wardrobe.filter(item => {
       const sub = (item.subcategory || '').toLowerCase()
       return sub.includes('shoe') || sub.includes('sneaker') || sub.includes('boot') ||
-             sub.includes('heel') || sub.includes('sandal')
+        sub.includes('heel') || sub.includes('sandal')
     })
-    
+
     const outerwear = wardrobe.filter(item => {
       const type = (item.type || '').toLowerCase()
       return type.includes('outer') || type.includes('jacket') || type.includes('coat') ||
-             type.includes('blazer')
+        type.includes('blazer')
     })
-    
+
     console.log(`[OUTFIT] Fallback: ${tops.length} tops, ${bottoms.length} bottoms`)
-    
+
     return this.algorithmicMatch(tops, bottoms, shoes, outerwear, occasion, occasionDescription, recentlyWornTopIds)
   }
 
@@ -432,7 +506,7 @@ Return ONLY valid JSON array with exactly 3 outfits:
   ): Outfit[] {
     const occasionLower = occasion.toLowerCase()
     const targetStyles = OCCASION_TO_STYLE[occasionLower] || ['casual']
-    
+
     // Filter items based on occasion restrictions
     const allowedTops = tops.filter(t => {
       const check = isItemAllowedForOccasion(t, occasion)
@@ -441,7 +515,7 @@ Return ONLY valid JSON array with exactly 3 outfits:
       }
       return check.allowed
     })
-    
+
     const allowedBottoms = bottoms.filter(b => {
       const check = isItemAllowedForOccasion(b, occasion)
       if (!check.allowed) {
@@ -449,63 +523,65 @@ Return ONLY valid JSON array with exactly 3 outfits:
       }
       return check.allowed
     })
-    
-    // Use allowed items, fallback to all items if none allowed
-    let availableTops = allowedTops.length > 0 ? allowedTops : tops
-    let availableBottoms = allowedBottoms.length > 0 ? allowedBottoms : bottoms
-    
-    // Filter recently worn
-    availableTops = availableTops.filter(t => !recentlyWornTopIds.includes(t.id))
-    if (availableTops.length < 2) {
-      availableTops = tops.filter(t => !recentlyWornTopIds.includes(t.id))
-      if (availableTops.length < 2) availableTops = tops
+
+    // STRICT: Use allowed items only, no fallback
+    let availableTops = allowedTops
+    let availableBottoms = allowedBottoms
+
+    // Filter recently worn (only from allowed items)
+    const nonRecentTops = availableTops.filter(t => !recentlyWornTopIds.includes(t.id))
+    if (nonRecentTops.length > 0) {
+      availableTops = nonRecentTops
     }
-    
-    if (availableBottoms.length === 0) availableBottoms = bottoms
-    
+
+    if (availableBottoms.length === 0 || availableTops.length === 0) {
+      console.log('[OUTFIT] No items left after strict occasion filter in algorithmic matching')
+      return []
+    }
+
     console.log(`[OUTFIT] After restrictions: ${availableTops.length} tops, ${availableBottoms.length} bottoms`)
-    
+
     const outfits: Outfit[] = []
     const usedTops = new Set<string>()
     const usedBottoms = new Set<string>()
-    
+
     for (let i = 0; i < Math.min(3, availableTops.length); i++) {
       const top = availableTops[i]
       if (!top || usedTops.has(top.id)) continue
-      
+
       const topColor = top.color?.toLowerCase() || 'black'
       const topStyle = top.style?.toLowerCase() || 'casual'
       const isTopNeutral = isNeutral(topColor)
-      
-      // Find compatible bottom
-      let compatibleBottoms = bottoms.filter(b => {
+
+      // Find compatible bottom from FILTERED list
+      let compatibleBottoms = availableBottoms.filter(b => {
         if (usedBottoms.has(b.id)) return false
-        
+
         const bColor = b.color?.toLowerCase() || 'black'
-        
+
         // Color harmony
         if (!colorsMatch(topColor, bColor)) return false
-        
+
         // If top is bold, bottom should be neutral
         if (!isTopNeutral && !isNeutral(bColor)) return false
-        
+
         return true
       })
-      
-      // If no compatible, try any bottom
+
+      // If no color-compatible, try any filtered bottom
       if (compatibleBottoms.length === 0) {
-        compatibleBottoms = bottoms.filter(b => !usedBottoms.has(b.id))
+        compatibleBottoms = availableBottoms.filter(b => !usedBottoms.has(b.id))
       }
-      
+
       if (compatibleBottoms.length === 0) continue
-      
+
       const bottom = compatibleBottoms[Math.floor(Math.random() * compatibleBottoms.length)]
       usedTops.add(top.id)
       usedBottoms.add(bottom.id)
-      
+
       // Find shoes
       const matchingShoes = shoes.length > 0 ? shoes[Math.floor(Math.random() * shoes.length)] : null
-      
+
       // Generate reasoning
       let reasoning = `${topStyle} ${top.subcategory || 'top'} with ${bottom.subcategory || 'bottom'}`
       if (occasionDescription) {
@@ -517,7 +593,7 @@ Return ONLY valid JSON array with exactly 3 outfits:
       } else {
         reasoning += '. Casual and comfortable'
       }
-      
+
       outfits.push({
         top,
         bottom,
@@ -526,7 +602,7 @@ Return ONLY valid JSON array with exactly 3 outfits:
         reasoning
       })
     }
-    
+
     return outfits
   }
 }

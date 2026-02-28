@@ -46,7 +46,7 @@ export async function POST(req: Request) {
           const { data: signedData } = await supabase.storage
             .from('wardrobe')
             .createSignedUrl(item.image_url, 3600) // 1 hour
-        
+
           return { ...item, signedUrl: signedData?.signedUrl || null }
         }
         return { ...item, signedUrl: null }
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
       if (w.bottom_id) recentlyWornItemIds.add(w.bottom_id)
       if (w.shoes_id) recentlyWornItemIds.add(w.shoes_id)
     })
-    
+
     console.log("RECENTLY WORN FOR", occasion, ":", Array.from(recentlyWornItemIds))
 
     // Get the outfit provider (Ollama or OpenAI based on env)
@@ -86,7 +86,7 @@ export async function POST(req: Request) {
     if (!outfits || outfits.length === 0) {
       return NextResponse.json({
         outfits: [],
-        message: `No suitable outfits found for ${occasion}. Try adding more items to your wardrobe!`
+        message: `No items tagged for "${occasion}". Go to Wardrobe → Edit each item and select "${occasion}" in Suitable Occasions.`
       })
     }
 

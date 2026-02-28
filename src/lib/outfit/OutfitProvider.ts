@@ -8,6 +8,10 @@ export interface OutfitItem {
   pattern: string
   image_url: string
   signedUrl?: string
+  occasion?: string   // casual | formal | sporty | business | etc.
+  fit?: string
+  material?: string
+  details?: string
 }
 
 export interface Outfit {

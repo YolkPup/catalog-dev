@@ -18,7 +18,6 @@ const OCCASIONS = {
   'Party': 'Birthday party, celebration, nightclub, or social gathering. Fun, trendy, and eye-catching.',
   'Vacation': 'Beach trip, holiday getaway, resort wear. Light, breathable, and vacation-appropriate.',
   'Interview': 'Job interview, important meeting. Professional, polished, and conservative.',
-  'Date Day': 'Daytime date, brunch, coffee, shopping. Casual chic that looks put-together but not overly formal.',
 }
 
 export default function GenerateSection({ user, items }: GenerateSectionProps) {
@@ -27,9 +26,9 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const [outfits, setOutfits] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
   const [emptyMessage, setEmptyMessage] = useState('')
-  const [actionLoading, setActionLoading] = useState<{[key: number]: boolean}>({})
-  const [actionMessage, setActionMessage] = useState<{[key: number]: string}>({})
-  const [actionType, setActionType] = useState<{[key: number]: 'success' | 'error'}>({})
+  const [actionLoading, setActionLoading] = useState<{ [key: number]: boolean }>({})
+  const [actionMessage, setActionMessage] = useState<{ [key: number]: string }>({})
+  const [actionType, setActionType] = useState<{ [key: number]: 'success' | 'error' }>({})
 
   const handleGenerate = async () => {
     if (!user || !occasion) return
@@ -177,7 +176,6 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
           <option value="Party">Party</option>
           <option value="Vacation">Vacation</option>
           <option value="Interview">Interview</option>
-          <option value="Date Day">Date Day</option>
         </select>
 
         {/* Occasion Description */}
@@ -248,48 +246,47 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
 
               <div className="flex gap-6 mb-6 flex-wrap">
 
-  {o.top && (
-    <div className="w-40">
-      <img
-        src={items.find(i => i.id === o.top.id)?.signedUrl}
-        className="w-full h-40 object-cover rounded-2xl"
-      />
-      <p className="text-xs opacity-70 mt-2 text-center">Top</p>
-    </div>
-  )}
+                {o.top && (
+                  <div className="w-40">
+                    <img
+                      src={items.find(i => i.id === o.top.id)?.signedUrl}
+                      className="w-full h-40 object-cover rounded-2xl"
+                    />
+                    <p className="text-xs opacity-70 mt-2 text-center">Top</p>
+                  </div>
+                )}
 
-  {o.bottom && (
-    <div className="w-40">
-      <img
-        src={items.find(i => i.id === o.bottom.id)?.signedUrl}
-        className="w-full h-40 object-cover rounded-2xl"
-      />
-      <p className="text-xs opacity-70 mt-2 text-center">Bottom</p>
-    </div>
-  )}
+                {o.bottom && (
+                  <div className="w-40">
+                    <img
+                      src={items.find(i => i.id === o.bottom.id)?.signedUrl}
+                      className="w-full h-40 object-cover rounded-2xl"
+                    />
+                    <p className="text-xs opacity-70 mt-2 text-center">Bottom</p>
+                  </div>
+                )}
 
-  {o.shoes && (
-    <div className="w-40">
-      <img
-        src={items.find(i => i.id === o.shoes.id)?.signedUrl}
-        className="w-full h-40 object-cover rounded-2xl"
-      />
-      <p className="text-xs opacity-70 mt-2 text-center">Shoes</p>
-    </div>
-  )}
+                {o.shoes && (
+                  <div className="w-40">
+                    <img
+                      src={items.find(i => i.id === o.shoes.id)?.signedUrl}
+                      className="w-full h-40 object-cover rounded-2xl"
+                    />
+                    <p className="text-xs opacity-70 mt-2 text-center">Shoes</p>
+                  </div>
+                )}
 
-</div>
+              </div>
               <p className="text-sm opacity-70 mb-6">
                 {o.reasoning}
               </p>
 
               {/* Action Feedback Message */}
               {actionMessage[index] && (
-                <div className={`mb-4 p-3 rounded-xl text-sm text-center ${
-                  actionType[index] === 'success' 
+                <div className={`mb-4 p-3 rounded-xl text-sm text-center ${actionType[index] === 'success'
                     ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                     : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                }`}>
+                  }`}>
                   {actionMessage[index]}
                 </div>
               )}

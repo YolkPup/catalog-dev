@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     } catch (err) {
       console.log("PRIMARY PROVIDER FAILED — FALLING BACK", err)
 
-      // Fallback to OpenAI
+      // Fallback to OpenAI (for production)
       try {
         const fallback = new OpenAIVisionProvider()
         const result = await fallback.classify(imageUrl)
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     }
 
   } catch (error) {
-    console.error(error)
+    console.error('Classification failed:', error)
     return NextResponse.json(
       { error: 'Classification failed' },
       { status: 500 }

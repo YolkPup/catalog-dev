@@ -51,7 +51,7 @@ export class OllamaVisionProvider implements VisionProvider {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'llava:7b',
+        model: 'llava:latest',
         prompt: `You are a strict clothing classification AI.
 
 Analyze the clothing item in this image thoroughly. Provide detailed, accurate tags.
@@ -75,9 +75,17 @@ The JSON must EXACTLY match this schema:
   "material": "cotton | silk | linen | wool | cashmere | denim | leather | suede | polyester | nylon | velvet | satin | corduroy | blend | canvas",
   "neckline": "round | v-neck | scoop-neck | collared | button-down | henley | halter | boat-neck | cowl | high-neck | hooded",
   "sleeveLength": "sleeveless | cap-sleeve | short-sleeve | 3/4-sleeve | long-sleeve | extra-long-sleeve | raglan",
-  "occasion": "casual | formal | business | professional | party | date-night | wedding | beach | gym | workout | lounge | travel | festival | everyday",
+  "occasion": "comma-separated list from EXACTLY these options: Work, Casual, Date Night, Formal Event, Gym/Active, Party, Vacation, Interview",
   "details": "distressed | washed | faded | printed | embroidered | sequined | beaded | patched | ripped | acid-wash | stone-wash | pleated | ruffled | layered | asymmetrical"
 }
+
+OCCASION RULES - USE EXACT NAMES:
+- Gym clothes, athletic wear, sporty items → "Gym/Active"
+- Dress shirts, blazers, trousers → "Work,Interview"
+- T-shirts, jeans, casual wear → "Casual"
+- Cocktail dresses, suits → "Formal Event,Party"
+- An item can have MULTIPLE occasions, separated by commas
+- Use ONLY these names: Work, Casual, Date Night, Formal Event, Gym/Active, Party, Vacation, Interview
 
 Be as specific as possible in subcategory.
 Consider the overall look and details to determine the most appropriate tags.
