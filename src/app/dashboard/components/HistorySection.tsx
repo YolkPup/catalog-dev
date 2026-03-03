@@ -23,7 +23,7 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
   // Fetch items if not provided via props
   const fetchItems = async () => {
     if (!user) return
-    
+
     const { data, error } = await supabase
       .from('clothing_items')
       .select('*')
@@ -42,7 +42,7 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
         return { ...item, signedUrl: signed?.signedUrl }
       })
     )
-    
+
     setItems(withUrls)
   }
 
@@ -105,7 +105,7 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
           await fetchItems()
           currentItems = items // This might still be stale, so let's fetch fresh
         }
-        
+
         // Re-fetch items to ensure we have the latest
         const { data: itemData } = await supabase
           .from('clothing_items')
@@ -124,7 +124,7 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
           )
           setItems(withUrls)
         }
-        
+
         await fetchHistory(withUrls)
       }
     }
@@ -132,11 +132,11 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
   }, [user])
 
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
-  
+
   const handleDeleteClick = (outfitId: string) => {
     setDeleteConfirmId(outfitId)
   }
-  
+
   const confirmDelete = async (outfitId: string) => {
     console.log('Confirmed delete for outfit ID:', outfitId)
 
@@ -146,7 +146,7 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
         .from('worn_outfits')
         .select('id')
         .eq('id', outfitId)
-      
+
       console.log('Check result - data:', checkData, 'error:', checkError)
 
       if (checkError) {
@@ -181,7 +181,7 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
         console.log('Updated state from', prev.length, 'to', newState.length, 'items')
         return newState
       })
-      
+
       console.log('Delete completed successfully')
       setDeleteConfirmId(null)
     } catch (err: any) {
@@ -190,7 +190,7 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
       setDeleteConfirmId(null)
     }
   }
-  
+
   const cancelDelete = () => {
     setDeleteConfirmId(null)
   }
@@ -198,18 +198,21 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
   if (loading) {
     return (
       <div className="p-10 text-center">
-        <div className="animate-pulse">Loading history...</div>
+        <div className="animate-pulse text-gray-400">Loading history...</div>
       </div>
     )
   }
 
   return (
     <div className="max-w-4xl space-y-8">
-      <h1 className="text-2xl font-bold">Outfit History</h1>
+      <div>
+        <h1 className="text-2xl font-bold text-[#1a1a1a]">Outfit History</h1>
+        <p className="text-gray-500 text-sm mt-1">Your previously worn outfits</p>
+      </div>
 
       {history.length === 0 ? (
-        <div className="text-center py-12 p-8 rounded-3xl bg-gray-100 dark:bg-gray-800">
-          <p className="text-lg opacity-70">
+        <div className="text-center py-12 p-8 rounded-2xl bg-white border border-gray-100">
+          <p className="text-lg text-gray-500">
             No outfit history yet. Wear some outfits to see them here!
           </p>
         </div>
@@ -219,27 +222,26 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
             <div
               key={outfit.id}
               className="
-                p-6 rounded-3xl shadow-md
-                bg-white border border-gray-200
-                dark:bg-gray-900 dark:border-gray-800
+                p-6 rounded-2xl shadow-sm
+                bg-white border border-gray-100
               "
             >
               <div className="flex justify-between items-center mb-4">
-                <span className="font-semibold">{outfit.occasion}</span>
-                <span className="text-xs opacity-50">
+                <span className="font-bold text-[#1a1a1a]">{outfit.occasion}</span>
+                <span className="text-xs text-gray-400">
                   {new Date(outfit.created_at).toLocaleDateString()}
                 </span>
               </div>
 
-              <div className="flex gap-3 mb-4 flex-wrap">
+              <div className="flex gap-3 mb-4 flex-wrap justify-center">
                 {outfit.items?.map((item: any, idx: number) => (
-                  <div key={idx} className="w-24">
+                  <div key={idx} className="w-20">
                     <img
                       src={item.signedUrl}
                       alt={item.type}
-                      className="w-full h-24 object-cover rounded-xl"
+                      className="w-full h-20 object-cover rounded-xl border border-gray-100"
                     />
-                    <p className="text-xs opacity-70 mt-1 text-center capitalize">
+                    <p className="text-xs text-gray-400 mt-1 text-center capitalize">
                       {item.type}
                     </p>
                   </div>
@@ -249,7 +251,7 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
               <div className="flex justify-end">
                 <button
                   onClick={() => handleDeleteClick(outfit.id)}
-                  className="py-2 px-4 rounded-xl bg-red-100 dark:bg-red-900/30 text-red-600 text-sm"
+                  className="py-2 px-4 rounded-xl bg-white border border-gray-200 text-red-600 text-sm font-medium hover:bg-red-50 transition-colors"
                 >
                   Remove
                 </button>
@@ -261,22 +263,22 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
 
       {/* Custom Confirmation Modal */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-900 p-6 rounded-2xl shadow-xl max-w-sm mx-4">
-            <h3 className="text-lg font-semibold mb-4">Remove from History?</h3>
-            <p className="text-gray-600 dark:text-gray-300 mb-6">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-2xl shadow-xl max-w-sm mx-4">
+            <h3 className="text-lg font-bold text-[#1a1a1a] mb-4">Remove from History?</h3>
+            <p className="text-gray-500 mb-6">
               Are you sure you want to remove this outfit from your history? This action cannot be undone.
             </p>
             <div className="flex gap-3">
               <button
                 onClick={() => cancelDelete()}
-                className="flex-1 py-2 rounded-xl bg-gray-200 dark:bg-gray-700 text-sm"
+                className="flex-1 py-2.5 rounded-xl bg-white border border-gray-200 text-sm font-medium hover:bg-gray-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={() => confirmDelete(deleteConfirmId)}
-                className="flex-1 py-2 rounded-xl bg-red-500 text-white text-sm"
+                className="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition-colors"
               >
                 Remove
               </button>

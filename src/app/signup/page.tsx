@@ -3,94 +3,94 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 
 export default function Signup() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [gender, setGender] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const router = useRouter()
 
   const handleSignup = async () => {
-    if (!gender) {
-      alert('Please select your gender')
-      return
-    }
-
     setLoading(true)
-    
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-    })
-
+    setError('')
+    const { error } = await supabase.auth.signUp({ email, password })
     if (error) {
-      alert(error.message)
-      setLoading(false)
-      return
+      setError(error.message)
+    } else {
+      router.push('/onboarding')
     }
-
-    // Create user profile with gender
-    if (data.user) {
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .insert({
-          id: data.user.id,
-          email: email,
-          gender: gender,
-        })
-
-      if (profileError) {
-        console.error('Profile creation error:', profileError)
-      }
-    }
-
     setLoading(false)
-    alert('Signup successful! Please check your email to verify.')
-    router.push('/login')
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 w-full max-w-md space-y-6">
-        <h1 className="text-2xl font-bold text-center">Create Account</h1>
-        
-        <input
-          className="w-full p-3 border rounded-xl dark:bg-gray-700 dark:border-gray-600"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        
-        <input
-          className="w-full p-3 border rounded-xl dark:bg-gray-700 dark:border-gray-600"
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+    <div className="flex flex-col min-h-screen">
+      <header className="flex items-center px-6 pt-14 pb-4">
+        <div className="flex items-center gap-2">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
+            <span className="material-symbols-outlined">checkroom</span>
+          </div>
+          <span className="text-xl font-bold tracking-tight">STITCH.AI</span>
+        </div>
+      </header>
 
-        <select
-          value={gender}
-          onChange={(e) => setGender(e.target.value)}
-          className="w-full p-3 border rounded-xl dark:bg-gray-700 dark:border-gray-600"
-        >
-          <option value="">Select Gender</option>
-          <option value="Male">Male</option>
-          <option value="Female">Female</option>
-        </select>
-        
+      <div className="flex-1 flex flex-col px-6 pt-8">
+        <h1 className="text-3xl font-extrabold leading-tight tracking-tight fade-up">
+          Create your <em className="text-primary">account</em>
+        </h1>
+        <p className="text-gray-500 text-base mt-2 fade-up fade-up-d1">
+          Start building your AI-powered wardrobe.
+        </p>
+
+        <div className="mt-10 space-y-5 fade-up fade-up-d2">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full h-13 px-4 rounded-xl border border-gray-200 bg-white text-base focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Min 6 characters"
+              onKeyDown={(e) => e.key === 'Enter' && handleSignup()}
+              className="w-full h-13 px-4 rounded-xl border border-gray-200 bg-white text-base focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+            />
+          </div>
+
+          {error && (
+            <div className="p-3 rounded-xl bg-red-50 text-red-600 text-sm font-medium">
+              {error}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="p-6 space-y-4 fade-up fade-up-d3">
         <button
           onClick={handleSignup}
-          disabled={loading}
-          className="w-full bg-black text-white dark:bg-white dark:text-black py-3 rounded-xl font-medium disabled:opacity-50"
+          disabled={loading || !email || !password}
+          className="w-full bg-primary hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-primary/25 transition-all disabled:opacity-50 flex items-center justify-center gap-2 text-lg"
         >
-          {loading ? 'Creating Account...' : 'Sign Up'}
+          {loading ? (
+            <span className="pulse-soft">Creating account...</span>
+          ) : (
+            <>Create Account <span className="material-symbols-outlined">arrow_forward</span></>
+          )}
         </button>
-
-        <p className="text-center text-sm">
+        <p className="text-center text-sm text-gray-500">
           Already have an account?{' '}
-          <a href="/login" className="underline">Login</a>
+          <Link href="/login" className="text-primary font-bold hover:underline">
+            Sign In
+          </Link>
         </p>
       </div>
     </div>
