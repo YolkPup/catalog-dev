@@ -9,7 +9,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Stitch.AI — Your AI Wardrobe",
+  title: "Catalog — Your AI Wardrobe",
   description: "Your personal digital closet and AI stylist",
 };
 
@@ -30,9 +30,7 @@ export default function RootLayout({
         className={`${jakarta.variable} antialiased`}
         suppressHydrationWarning
       >
-        <div className="min-h-screen w-full max-w-[430px] mx-auto bg-[var(--background)] shadow-2xl relative">
-          {children}
-        </div>
+        {children}
       </body>
     </html>
   );

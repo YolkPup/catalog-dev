@@ -168,9 +168,9 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <span className="material-symbols-outlined text-4xl text-primary animate-pulse mb-3">bookmark</span>
-        <p className="text-gray-400 text-sm font-medium">Loading...</p>
+      <div className="flex flex-col items-center justify-center py-20 bg-[#0B0F19] min-h-screen">
+        <span className="material-symbols-outlined text-4xl text-blue-400 animate-pulse mb-3 drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]">bookmark</span>
+        <p className="text-slate-400 text-sm font-medium">Loading collections...</p>
       </div>
     )
   }
@@ -178,29 +178,29 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
   const currentList = activeTab === 'saved' ? savedOutfits : history
 
   return (
-    <div className="flex flex-col pb-4">
+    <div className="flex flex-col pb-6 min-h-screen bg-[#0B0F19] text-slate-200">
       {/* Header */}
-      <header className="sticky top-0 z-10 bg-[var(--background)]/80 backdrop-blur-md border-b border-gray-200">
+      <header className="sticky top-0 z-20 bg-[#131B2F]/80 backdrop-blur-xl border-b border-white/5 shadow-sm transition-all">
         <div className="flex items-center justify-between px-5 py-4">
-          <h1 className="text-xl font-bold tracking-tight">Collections</h1>
-          <span className="text-xs text-gray-400 font-medium">{currentList.length} outfits</span>
+          <h1 className="text-[22px] font-black tracking-tight text-white drop-shadow-sm">Collections</h1>
+          <span className="text-[13px] text-slate-400 font-bold uppercase tracking-wide">{currentList.length} outfits</span>
         </div>
         {/* Tabs */}
-        <div className="flex px-5 gap-1">
+        <div className="flex px-5 gap-1 mt-1">
           <button
             onClick={() => setActiveTab('saved')}
-            className={`flex-1 pb-3 text-sm font-bold text-center border-b-2 transition-colors ${activeTab === 'saved'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-gray-400 hover:text-gray-600'
+            className={`flex-1 pb-3 text-[15px] font-extrabold text-center border-b-[3px] transition-all ${activeTab === 'saved'
+              ? 'border-blue-500 text-blue-400 drop-shadow-[0_0_8px_rgba(59,130,246,0.3)]'
+              : 'border-transparent text-slate-500 hover:text-slate-300'
               }`}
           >
             Saved Outfits
           </button>
           <button
             onClick={() => setActiveTab('history')}
-            className={`flex-1 pb-3 text-sm font-bold text-center border-b-2 transition-colors ${activeTab === 'history'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-gray-400 hover:text-gray-600'
+            className={`flex-1 pb-3 text-[15px] font-extrabold text-center border-b-[3px] transition-all ${activeTab === 'history'
+              ? 'border-blue-500 text-blue-400 drop-shadow-[0_0_8px_rgba(59,130,246,0.3)]'
+              : 'border-transparent text-slate-500 hover:text-slate-300'
               }`}
           >
             Outfit History
@@ -210,72 +210,77 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
 
       {/* Content */}
       {currentList.length === 0 ? (
-        <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-          <span className="material-symbols-outlined text-6xl text-gray-300 mb-4">
-            {activeTab === 'saved' ? 'bookmark_border' : 'history'}
-          </span>
-          <h3 className="text-xl font-bold text-gray-700 mb-2">
+        <div className="flex flex-col items-center justify-center px-6 py-20 text-center fade-in">
+          <div className="relative w-24 h-24 mb-6">
+            <div className={`absolute inset-0 rounded-full blur-xl animate-pulse ${activeTab === 'saved' ? 'bg-indigo-500/20' : 'bg-emerald-500/20'}`} />
+            <div className={`relative flex w-full h-full rounded-[2rem] items-center justify-center shadow-[0_8px_20px_rgba(0,0,0,0.4)] border border-white/5 ${activeTab === 'saved' ? 'bg-gradient-to-br from-indigo-500/20 to-indigo-900/40 text-indigo-400' : 'bg-gradient-to-br from-emerald-500/20 to-emerald-900/40 text-emerald-400'}`}>
+              <span className="material-symbols-outlined text-[40px]">
+                {activeTab === 'saved' ? 'bookmark_border' : 'history'}
+              </span>
+            </div>
+          </div>
+          <h3 className="text-[20px] font-black text-white mb-2 leading-tight">
             {activeTab === 'saved' ? 'No saved outfits yet' : 'No outfit history yet'}
           </h3>
-          <p className="text-gray-500 text-sm">
+          <p className="text-slate-400 text-sm font-medium max-w-[260px]">
             {activeTab === 'saved'
               ? 'Generate outfits and save your favorites here!'
               : 'Wear some outfits to see them appear here.'}
           </p>
         </div>
       ) : (
-        <div className="space-y-4 p-4">
+        <div className="space-y-5 px-5 pt-6">
           {currentList.map((outfit) => (
             <div
               key={outfit.id}
-              className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm fade-up"
+              className="bg-[#131B2F] rounded-[1.5rem] border border-white/5 overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.5)] fade-up group hover:border-white/10 transition-colors"
             >
               {/* Outfit header */}
-              <div className="flex items-center justify-between px-5 pt-4 pb-2">
+              <div className="flex items-center justify-between px-5 pt-5 pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-primary bg-primary/10 px-3 py-1 rounded-full">
+                  <span className="text-[11px] font-black text-blue-400 uppercase tracking-widest bg-blue-500/10 border border-blue-500/20 px-3 py-1.5 rounded-full shadow-[inset_0_0_10px_rgba(59,130,246,0.1)]">
                     {outfit.occasion}
                   </span>
                 </div>
-                <span className="text-xs text-gray-400">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   {new Date(outfit.created_at).toLocaleDateString()}
                 </span>
               </div>
 
               {/* Item thumbnails */}
-              <div className="flex gap-3 px-5 py-3 justify-center">
+              <div className="flex gap-4 px-5 py-4 justify-center">
                 {outfit.items?.map((item: any, idx: number) => (
-                  <div key={idx} className="flex flex-col items-center gap-1">
-                    <div className="w-16 h-16 rounded-xl overflow-hidden bg-gray-100 border border-gray-100">
+                  <div key={idx} className="flex flex-col items-center gap-2">
+                    <div className="w-[90px] h-[90px] rounded-[1rem] overflow-hidden bg-[#0B0F19] border border-white/5 shadow-[0_4px_10px_rgba(0,0,0,0.3)]">
                       {item.signedUrl ? (
-                        <img src={item.signedUrl} alt={item.type} className="w-full h-full object-cover" />
+                        <img src={item.signedUrl} alt={item.type} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <span className="material-symbols-outlined text-gray-300">image</span>
+                          <span className="material-symbols-outlined text-[36px] text-slate-600">image</span>
                         </div>
                       )}
                     </div>
-                    <p className="text-[10px] text-gray-400 font-medium capitalize">{item.type}</p>
+                    <p className="text-[11px] text-slate-400 font-extrabold uppercase tracking-wide">{item.type}</p>
                   </div>
                 ))}
               </div>
 
               {/* Actions */}
-              <div className="flex gap-3 px-5 pb-4">
+              <div className="flex gap-3 px-5 pb-5 pt-2">
                 {activeTab === 'saved' && (
                   <button
                     onClick={() => handleWear(outfit)}
-                    className="flex-1 py-2.5 rounded-xl bg-primary text-white text-sm font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                    className="flex-1 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-bold flex items-center justify-center gap-2 hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] active:scale-[0.98] transition-all"
                   >
-                    <span className="material-symbols-outlined text-lg">checkroom</span>
-                    Wear
+                    <span className="material-symbols-outlined text-[18px]">checkroom</span>
+                    Wear Today
                   </button>
                 )}
                 <button
                   onClick={() => handleDeleteClick(outfit.id, activeTab)}
-                  className="flex-1 py-2.5 rounded-xl bg-white border border-gray-200 text-red-500 text-sm font-bold flex items-center justify-center gap-2 hover:bg-red-50 transition-colors"
+                  className="flex-1 py-3.5 rounded-xl bg-[#1A233A] border border-white/10 text-red-400 text-sm font-bold flex items-center justify-center gap-2 hover:bg-black/40 hover:text-red-500 active:scale-[0.98] transition-colors"
                 >
-                  <span className="material-symbols-outlined text-lg">delete</span>
+                  <span className="material-symbols-outlined text-[18px]">delete</span>
                   {activeTab === 'saved' ? 'Delete' : 'Remove'}
                 </button>
               </div>
@@ -286,26 +291,29 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-2xl shadow-xl max-w-sm mx-4">
-            <h3 className="text-lg font-bold text-gray-900 mb-3">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 fade-in">
+          <div className="bg-[#131B2F] border border-white/10 p-7 rounded-[2rem] shadow-[0_20px_40px_rgba(0,0,0,0.5)] max-w-[320px] w-full mx-6 transform transition-all scale-100">
+            <div className="w-14 h-14 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-5 mx-auto shadow-[0_0_20px_rgba(239,68,68,0.2)]">
+              <span className="material-symbols-outlined text-red-400 text-[28px]">warning</span>
+            </div>
+            <h3 className="text-xl font-black text-white mb-2 text-center leading-tight tracking-tight">
               {deleteType === 'saved' ? 'Delete Outfit?' : 'Remove from History?'}
             </h3>
-            <p className="text-gray-500 text-sm mb-6">
-              This action cannot be undone.
+            <p className="text-slate-400 text-sm mb-7 text-center font-medium leading-relaxed">
+              This action cannot be undone. Are you sure you want to proceed?
             </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setDeleteConfirmId(null)}
-                className="flex-1 py-2.5 rounded-xl bg-white border border-gray-200 text-sm font-bold hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
+            <div className="flex flex-col gap-3">
               <button
                 onClick={confirmDelete}
-                className="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-sm font-bold hover:bg-red-600 transition-colors"
+                className="w-full py-3.5 rounded-xl bg-red-500/20 border border-red-500/20 text-red-400 text-sm font-black hover:bg-red-500/30 hover:text-red-300 transition-colors shadow-[0_4px_10px_rgba(239,68,68,0.1)] active:scale-[0.98]"
               >
-                {deleteType === 'saved' ? 'Delete' : 'Remove'}
+                {deleteType === 'saved' ? 'Yes, Delete' : 'Yes, Remove'}
+              </button>
+              <button
+                onClick={() => setDeleteConfirmId(null)}
+                className="w-full py-3.5 rounded-xl bg-[#1A233A] border border-white/10 text-slate-300 text-sm font-bold hover:bg-white/5 hover:text-white transition-colors active:scale-[0.98]"
+              >
+                Cancel
               </button>
             </div>
           </div>

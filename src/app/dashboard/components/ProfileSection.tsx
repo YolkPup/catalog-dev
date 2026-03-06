@@ -159,8 +159,7 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
       {/* Account Info */}
       <div className="mx-5 mt-6 bg-white rounded-2xl p-5 border border-gray-100 shadow-sm fade-up fade-up-d2">
         <h3 className="font-bold text-sm mb-2">Account Information</h3>
-        <p className="text-xs text-gray-400">User ID: {user?.id}</p>
-        <p className="text-xs text-gray-400 mt-1">Account created: {user?.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}</p>
+        <p className="text-xs text-gray-400">Account created: {user?.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}</p>
       </div>
 
       {/* Logout */}

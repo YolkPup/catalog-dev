@@ -26,6 +26,8 @@ export default function WardrobeSection({
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const [saving, setSaving] = useState(false)
+  const [classifying, setClassifying] = useState(false)
+  const [aiTags, setAiTags] = useState<any>(null)
 
   // Drawer state
   const [showDrawer, setShowDrawer] = useState(false)
@@ -76,6 +78,9 @@ export default function WardrobeSection({
 
   const [editingItem, setEditingItem] = useState<any>(null)
   const [deletingItemId, setDeletingItemId] = useState<string | null>(null)
+  const [deleteConfirmItem, setDeleteConfirmItem] = useState<any>(null)
+  const [selectMode, setSelectMode] = useState(false)
+  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set())
 
   const resetForm = () => {
     setCategory('')
@@ -85,6 +90,7 @@ export default function WardrobeSection({
     setSelectedOccasions([])
     setFile(null)
     setPreviewUrl(null)
+    setAiTags(null)
     if (cameraStream) {
       cameraStream.getTracks().forEach(track => track.stop())
       setCameraStream(null)
@@ -111,6 +117,38 @@ export default function WardrobeSection({
     }
   }
 
+  const classifyImage = async (imageFile: File) => {
+    if (!user) return
+    setClassifying(true)
+    setAiTags(null)
+    const filePath = `${user.id}/${Date.now()}-${imageFile.name}`
+    const { error: uploadError } = await supabase.storage.from('wardrobe').upload(filePath, imageFile)
+    if (uploadError) { alert(uploadError.message); setClassifying(false); return }
+    const { data: signedData } = await supabase.storage.from('wardrobe').createSignedUrl(filePath, 3600)
+    if (!signedData?.signedUrl) { alert('Failed to get image URL'); setClassifying(false); return }
+
+    const classifyRes = await fetch('/api/classify-item', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageUrl: signedData.signedUrl }),
+    })
+
+    if (!classifyRes.ok) {
+      const errData = await classifyRes.json()
+      alert('AI classification failed: ' + (errData.error || 'Unknown error'))
+      await supabase.storage.from('wardrobe').remove([filePath])
+      setClassifying(false)
+      return
+    }
+
+    const attributes = await classifyRes.json()
+    setAiTags({ ...attributes, _filePath: filePath })
+    const cap = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : ''
+    setCategory(cap(attributes.category || attributes.type || 'other'))
+    setColor(cap(attributes.color || ''))
+    setClassifying(false)
+  }
+
   const capturePhoto = () => {
     if (!videoRef.current) return
     const canvas = document.createElement('canvas')
@@ -124,6 +162,7 @@ export default function WardrobeSection({
         const f = new File([blob], `camera-${Date.now()}.jpg`, { type: 'image/jpeg' })
         setFile(f)
         setPreviewUrl(URL.createObjectURL(blob))
+        classifyImage(f)
         stopCamera()
       }
     }, 'image/jpeg')
@@ -142,6 +181,7 @@ export default function WardrobeSection({
     if (selectedFile) {
       setFile(selectedFile)
       setPreviewUrl(URL.createObjectURL(selectedFile))
+      classifyImage(selectedFile)
     }
   }
 
@@ -158,15 +198,44 @@ export default function WardrobeSection({
   }
 
   const handleDelete = async (item: any) => {
-    if (deletingItemId !== item.id) {
-      setDeletingItemId(item.id)
-      setTimeout(() => setDeletingItemId(prev => prev === item.id ? null : prev), 3000)
-      return
-    }
-    setDeletingItemId(null)
+    setDeleteConfirmItem(item)
+  }
+
+  const confirmDelete = async () => {
+    const item = deleteConfirmItem
+    if (!item) return
+    setDeleteConfirmItem(null)
     const { error } = await supabase.from('clothing_items').delete().eq('id', item.id)
     if (error) { alert('Delete failed: ' + error.message); return }
     if (item.image_url) await supabase.storage.from('wardrobe').remove([item.image_url])
+    await fetchItems()
+  }
+
+  const toggleSelectItem = (id: string) => {
+    setSelectedItems(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id); else next.add(id)
+      return next
+    })
+  }
+
+  const handleBulkDelete = () => {
+    if (selectedItems.size === 0) return
+    setDeleteConfirmItem({ _bulk: true, _ids: Array.from(selectedItems) })
+  }
+
+  const confirmBulkDelete = async () => {
+    const item = deleteConfirmItem
+    if (!item?._bulk) return
+    setDeleteConfirmItem(null)
+    const ids = item._ids as string[]
+    for (const id of ids) {
+      const found = items.find(i => i.id === id)
+      await supabase.from('clothing_items').delete().eq('id', id)
+      if (found?.image_url) await supabase.storage.from('wardrobe').remove([found.image_url])
+    }
+    setSelectedItems(new Set())
+    setSelectMode(false)
     await fetchItems()
   }
 
@@ -202,36 +271,19 @@ export default function WardrobeSection({
       return
     }
 
-    // CREATE MODE (AI TAGGING)
+    // CREATE MODE - Save with AI tags (classification already happened on upload)
     if (!file) { alert('Select image'); setSaving(false); return }
-    const filePath = `${user.id}/${Date.now()}-${file.name}`
-    const { error: uploadError } = await supabase.storage.from('wardrobe').upload(filePath, file)
-    if (uploadError) { alert(uploadError.message); setSaving(false); return }
-    const { data: signedData } = await supabase.storage.from('wardrobe').createSignedUrl(filePath, 3600)
-    if (!signedData?.signedUrl) { alert('Failed to get image URL'); setSaving(false); return }
+    if (!aiTags) { alert('Please wait for AI classification to finish'); setSaving(false); return }
 
-    const classifyRes = await fetch('/api/classify-item', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageUrl: signedData.signedUrl }),
-    })
-
-    if (!classifyRes.ok) {
-      const errData = await classifyRes.json()
-      alert('AI classification failed: ' + (errData.error || 'Unknown error'))
-      await supabase.storage.from('wardrobe').remove([filePath])
-      setSaving(false)
-      return
-    }
-
-    const attributes = await classifyRes.json()
+    const attributes = aiTags
+    const filePath = attributes._filePath
     const { error: dbError } = await supabase.from('clothing_items').insert({
       user_id: user.id,
       image_url: filePath,
       type: attributes.type,
       subcategory: attributes.subcategory,
       style: attributes.style,
-      color: attributes.color,
+      color: color || attributes.color,
       season: attributes.season,
       pattern: attributes.pattern,
       gender: attributes.gender || 'unisex',
@@ -239,7 +291,7 @@ export default function WardrobeSection({
       material: attributes.material || 'cotton',
       neckline: attributes.neckline || 'round',
       sleeve_length: attributes.sleeveLength || 'short',
-      category: attributes.category || attributes.type || 'other',
+      category: category || attributes.category || attributes.type || 'other',
       occasion: selectedOccasions.length > 0
         ? selectedOccasions.join(',')
         : (attributes.occasion || 'casual'),
@@ -322,168 +374,138 @@ export default function WardrobeSection({
 
   const activeFilterCount = [filterColor, filterType, filterSeason].filter(Boolean).length
 
-  // ========== CATEGORY DETAIL VIEW ==========
+  // ========== PREMIUM CATEGORY DETAIL VIEW ==========
   if (viewMode === 'items') {
     return (
-      <div className="flex flex-col pb-4">
-        <header className="sticky top-0 z-10 flex items-center bg-[var(--background)]/80 backdrop-blur-md p-4 justify-between border-b border-gray-200">
-          <button onClick={() => { setViewMode('categories'); setSelectedCategory(''); setSearchQuery(''); setFilterColor(''); setFilterType(''); setFilterSeason('') }} className="flex size-10 items-center justify-center rounded-full hover:bg-primary/10 transition-colors">
-            <span className="material-symbols-outlined">arrow_back</span>
+      <div className="flex flex-col pb-6 bg-[#0B0F19] min-h-screen text-slate-200">
+        <header className="sticky top-0 z-20 flex items-center bg-[#131B2F]/80 backdrop-blur-xl px-4 py-4 justify-between border-b border-white/5 shadow-sm transition-all">
+          <button onClick={() => { setViewMode('categories'); setSelectedCategory(''); setSearchQuery(''); setFilterColor(''); setFilterType(''); setFilterSeason('') }} className="flex size-10 items-center justify-center rounded-full hover:bg-white/5 transition-colors active:scale-95">
+            <span className="material-symbols-outlined text-slate-300">arrow_back</span>
           </button>
-          <h2 className="text-lg font-bold leading-tight tracking-tight flex-1 text-center capitalize">{selectedCategory || 'All Items'}</h2>
-          <button onClick={openAddModal} className="flex size-10 items-center justify-center rounded-full bg-primary text-white">
-            <span className="material-symbols-outlined">add</span>
+          <h2 className="text-[19px] font-black leading-tight tracking-tight flex-1 text-center capitalize text-white drop-shadow-sm">{selectedCategory || 'All Items'}</h2>
+          <button onClick={openAddModal} className="flex size-10 items-center justify-center rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_4px_10px_rgba(59,130,246,0.3)] hover:from-blue-500 hover:to-indigo-500 active:scale-95 transition-all">
+            <span className="material-symbols-outlined text-[20px]">add</span>
           </button>
         </header>
 
-        {/* Search bar */}
-        <div className="px-4 pt-4">
-          <div className="relative">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xl">search</span>
+        {/* Premium Search bar */}
+        <div className="px-5 pt-5 pb-2">
+          <div className="relative group">
+            <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition-opacity" />
+            <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl z-10 group-focus-within:text-blue-400 transition-colors">search</span>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search items..."
-              className="w-full h-11 pl-10 pr-4 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+              className="relative w-full h-12 pl-12 pr-10 rounded-xl border border-white/10 bg-[#131B2F] text-slate-200 text-sm shadow-[0_4px_15px_rgba(0,0,0,0.3)] hover:border-white/20 hover:bg-[#1A233A] focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/50 transition-all font-medium placeholder:text-slate-500"
             />
             {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2">
-                <span className="material-symbols-outlined text-gray-400 text-lg">close</span>
+              <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 flex size-6 items-center justify-center rounded-full bg-white/5 hover:bg-white/10 text-slate-400 z-10 transition-colors">
+                <span className="material-symbols-outlined text-[14px]">close</span>
               </button>
             )}
           </div>
         </div>
 
-        {/* Filter chips */}
-        <div className="flex gap-2 p-4 overflow-x-auto no-scrollbar">
-          {/* Color filter */}
-          <div className="relative">
-            <button
-              onClick={() => setShowFilterDropdown(showFilterDropdown === 'color' ? null : 'color')}
-              className={`flex h-10 shrink-0 items-center justify-center gap-x-2 rounded-xl px-4 border transition-colors ${filterColor ? 'bg-primary text-white border-primary' : 'bg-primary/10 border-primary/5'
-                }`}
-            >
-              <span className="text-sm font-semibold">{filterColor || 'Color'}</span>
-              <span className={`material-symbols-outlined text-[18px] transition-transform ${showFilterDropdown === 'color' ? 'rotate-180' : ''}`}>expand_more</span>
-            </button>
-            {showFilterDropdown === 'color' && (
-              <div className="absolute top-12 left-0 z-30 w-44 max-h-52 overflow-y-auto bg-white rounded-xl border border-gray-200 shadow-xl py-1">
-                <button onClick={() => { setFilterColor(''); setShowFilterDropdown(null) }}
-                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 text-gray-400">All Colors</button>
-                {uniqueColors.map(c => (
-                  <button key={c} onClick={() => { setFilterColor(c); setShowFilterDropdown(null) }}
-                    className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 capitalize ${filterColor === c ? 'text-primary font-bold' : ''}`}>{c}</button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Type filter */}
-          <div className="relative">
-            <button
-              onClick={() => setShowFilterDropdown(showFilterDropdown === 'type' ? null : 'type')}
-              className={`flex h-10 shrink-0 items-center justify-center gap-x-2 rounded-xl px-4 border transition-colors ${filterType ? 'bg-primary text-white border-primary' : 'bg-primary/10 border-primary/5'
-                }`}
-            >
-              <span className="text-sm font-semibold">{filterType || 'Type'}</span>
-              <span className={`material-symbols-outlined text-[18px] transition-transform ${showFilterDropdown === 'type' ? 'rotate-180' : ''}`}>expand_more</span>
-            </button>
-            {showFilterDropdown === 'type' && (
-              <div className="absolute top-12 left-0 z-30 w-44 max-h-52 overflow-y-auto bg-white rounded-xl border border-gray-200 shadow-xl py-1">
-                <button onClick={() => { setFilterType(''); setShowFilterDropdown(null) }}
-                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 text-gray-400">All Types</button>
-                {uniqueTypes.map(t => (
-                  <button key={t} onClick={() => { setFilterType(t); setShowFilterDropdown(null) }}
-                    className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 capitalize ${filterType === t ? 'text-primary font-bold' : ''}`}>{t}</button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Season filter */}
-          <div className="relative">
-            <button
-              onClick={() => setShowFilterDropdown(showFilterDropdown === 'season' ? null : 'season')}
-              className={`flex h-10 shrink-0 items-center justify-center gap-x-2 rounded-xl px-4 border transition-colors ${filterSeason ? 'bg-primary text-white border-primary' : 'bg-primary/10 border-primary/5'
-                }`}
-            >
-              <span className="text-sm font-semibold">{filterSeason || 'Season'}</span>
-              <span className={`material-symbols-outlined text-[18px] transition-transform ${showFilterDropdown === 'season' ? 'rotate-180' : ''}`}>expand_more</span>
-            </button>
-            {showFilterDropdown === 'season' && (
-              <div className="absolute top-12 left-0 z-30 w-44 max-h-52 overflow-y-auto bg-white rounded-xl border border-gray-200 shadow-xl py-1">
-                <button onClick={() => { setFilterSeason(''); setShowFilterDropdown(null) }}
-                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 text-gray-400">All Seasons</button>
-                {uniqueSeasons.map(s => (
-                  <button key={s} onClick={() => { setFilterSeason(s); setShowFilterDropdown(null) }}
-                    className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 capitalize ${filterSeason === s ? 'text-primary font-bold' : ''}`}>{s}</button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Clear filters */}
-          {activeFilterCount > 0 && (
-            <button
-              onClick={() => { setFilterColor(''); setFilterType(''); setFilterSeason(''); setSearchQuery('') }}
-              className="flex h-10 shrink-0 items-center justify-center gap-x-1 rounded-xl px-3 bg-red-50 text-red-500 border border-red-100"
-            >
-              <span className="material-symbols-outlined text-[16px]">close</span>
-              <span className="text-xs font-bold">Clear</span>
-            </button>
-          )}
+        {/* Results count + Select toggle */}
+        <div className="flex items-center justify-between px-5 pb-3">
+          <p className="text-[13px] text-slate-500 font-bold uppercase tracking-wide">{filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''}</p>
+          <button
+            onClick={() => { setSelectMode(!selectMode); setSelectedItems(new Set()) }}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm active:scale-95 ${selectMode ? 'bg-indigo-500 text-white shadow-indigo-500/30' : 'bg-[#131B2F] text-slate-300 border border-white/5 hover:bg-white/5 hover:border-white/10'}`}
+          >
+            <span className="material-symbols-outlined text-[16px]">{selectMode ? 'close' : 'checklist'}</span>
+            {selectMode ? 'Cancel' : 'Select'}
+          </button>
         </div>
 
-        {/* Results count */}
-        <div className="px-4 pb-2">
-          <p className="text-xs text-gray-400 font-medium">{filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''}</p>
-        </div>
+        {/* Bulk actions toolbar */}
+        {selectMode && selectedItems.size > 0 && (
+          <div className="flex items-center justify-between mx-5 mb-4 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 shadow-[0_4px_15px_rgba(239,68,68,0.1)]">
+            <p className="text-sm font-extrabold text-red-400">{selectedItems.size} <span className="font-semibold">selected</span></p>
+            <button onClick={handleBulkDelete}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-bold hover:bg-red-600 transition-all shadow-[0_4px_10px_rgba(239,68,68,0.3)] active:scale-95">
+              <span className="material-symbols-outlined text-[18px]">delete</span> Delete
+            </button>
+          </div>
+        )}
 
-        {/* Items grid */}
-        <div className="grid grid-cols-2 gap-4 p-4 pt-0">
+        {/* Premium Items grid */}
+        <div className="grid grid-cols-2 gap-4 px-5 pb-6">
           {filteredItems.map(item => (
-            <div key={item.id} className="flex flex-col gap-3 group">
-              <div className="relative w-full aspect-[3/4] bg-primary/5 rounded-xl overflow-hidden">
+            <div key={item.id} className="flex flex-col gap-2.5 group">
+              <div
+                className={`relative w-full aspect-[4/5] bg-[#131B2F] rounded-[1.25rem] overflow-hidden cursor-pointer shadow-[0_8px_20px_rgb(0,0,0,0.3)] border border-white/5 transition-all ${selectMode && selectedItems.has(item.id) ? 'ring-4 ring-indigo-500 border-transparent shadow-[0_0_20px_rgba(99,102,241,0.5)] scale-[0.98]' : 'hover:shadow-[0_8px_30px_rgb(0,0,0,0.6)] hover:border-white/10'}`}
+                onClick={() => selectMode && toggleSelectItem(item.id)}
+              >
                 {item.signedUrl ? (
-                  <img src={item.signedUrl} alt={item.subcategory || item.type} className="absolute inset-0 w-full h-full object-cover" />
+                  <img src={item.signedUrl} alt={item.subcategory || item.type} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
                 ) : (
-                  <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-                    <span className="material-symbols-outlined text-gray-300 text-4xl">image</span>
+                  <div className="absolute inset-0 flex items-center justify-center bg-[#0B0F19]">
+                    <span className="material-symbols-outlined text-white/10 text-[40px]">checkroom</span>
                   </div>
                 )}
-                {/* Favourite button */}
-                <button
-                  onClick={(e) => { e.stopPropagation(); handleToggleFavourite(item) }}
-                  className="absolute top-2 left-2 flex size-8 items-center justify-center rounded-full bg-white/80 backdrop-blur-md shadow-sm transition-transform active:scale-90"
-                >
-                  <span className={`material-symbols-outlined text-[18px] ${item.is_favourite ? 'text-red-500 fill-icon' : 'text-gray-400'}`}>
-                    favorite
-                  </span>
-                </button>
-                {/* Action buttons on hover */}
-                <div className="absolute top-2 right-2 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => openEditModal(item)} className="flex size-8 items-center justify-center rounded-full bg-white/80 backdrop-blur-md text-gray-700 shadow-sm">
-                    <span className="material-symbols-outlined text-[16px]">edit</span>
-                  </button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleDelete(item) }}
-                    className={`flex size-8 items-center justify-center rounded-full backdrop-blur-md shadow-sm ${deletingItemId === item.id ? 'bg-red-500 text-white animate-pulse' : 'bg-white/80 text-red-500'}`}
-                  >
-                    <span className="material-symbols-outlined text-[16px]">delete</span>
-                  </button>
-                </div>
-              </div>
-              <div className="px-1">
-                <p className="text-sm font-bold leading-tight truncate capitalize">{item.subcategory || item.category || item.type || 'Item'}</p>
-                {item.occasion && (
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {item.occasion.split(',').slice(0, 2).map((occ: string) => (
-                      <div key={occ} className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 text-primary text-[10px] font-bold uppercase tracking-wider">
-                        <span>{occ.trim()}</span>
-                      </div>
-                    ))}
+
+                <div className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-black/20 to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity" />
+
+                {/* Select checkbox */}
+                {selectMode && (
+                  <div className={`absolute top-3 left-3 flex size-7 items-center justify-center rounded-full border-[2.5px] transition-all shadow-md z-10 ${selectedItems.has(item.id) ? 'bg-indigo-500 border-indigo-500' : 'bg-black/50 border-white/30 backdrop-blur-sm'}`}>
+                    {selectedItems.has(item.id) && <span className="material-symbols-outlined text-white text-[16px] font-bold">check</span>}
                   </div>
+                )}
+
+                {/* Favourite button */}
+                {!selectMode && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleToggleFavourite(item) }}
+                    className="absolute top-3 left-3 flex size-8 items-center justify-center rounded-full bg-black/40 backdrop-blur-md shadow-sm border border-white/10 transition-transform active:scale-90 hover:bg-black/60 z-10"
+                  >
+                    <span className={`material-symbols-outlined text-[18px] transition-colors ${item.is_favourite ? 'text-pink-500 fill-icon drop-shadow-[0_0_8px_rgba(236,72,153,0.8)]' : 'text-slate-300'}`}>
+                      favorite
+                    </span>
+                  </button>
+                )}
+
+                {/* Action buttons (edit/delete) */}
+                {!selectMode && (
+                  <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                    <button onClick={(e) => { e.stopPropagation(); openEditModal(item) }} className="flex size-8 items-center justify-center rounded-full bg-black/40 backdrop-blur-md text-slate-300 shadow-sm border border-white/10 hover:text-white hover:bg-black/60 transition-colors">
+                      <span className="material-symbols-outlined text-[16px]">edit</span>
+                    </button>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleDelete(item) }}
+                      className="flex size-8 items-center justify-center rounded-full bg-black/40 backdrop-blur-md text-red-400 shadow-sm border border-white/10 hover:text-red-500 hover:bg-black/60 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">delete</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Hover details overlay */}
+                {!selectMode && (
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 flex flex-col justify-end opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <div className="flex flex-wrap gap-1.5 mt-4">
+                      {item.type && (
+                        <span className="px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-md text-white text-[10px] font-bold capitalize border border-white/10">{item.type}</span>
+                      )}
+                      {item.color && (
+                        <span className="px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-md text-white text-[10px] font-bold capitalize border border-white/10">{item.color}</span>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="px-1.5 flex flex-col">
+                <p className="text-[14px] font-extrabold text-white leading-tight truncate capitalize">{item.subcategory || item.category || item.type || 'Item'}</p>
+                {item.occasion ? (
+                  <p className="text-[11px] text-slate-400 font-semibold mt-1 truncate">
+                    {item.occasion.split(',').slice(0, 2).map((o: string) => o.trim()).join(' • ')}
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-slate-500 font-medium mt-1 truncate">No occasion set</p>
                 )}
               </div>
             </div>
@@ -491,9 +513,15 @@ export default function WardrobeSection({
         </div>
 
         {filteredItems.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <span className="material-symbols-outlined text-5xl text-gray-300 mb-3">search_off</span>
-            <p className="text-gray-500 text-sm">No items match your filters</p>
+          <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
+            <div className="relative w-20 h-20 mb-4">
+              <div className="absolute inset-0 bg-blue-500/10 rounded-full blur-lg animate-pulse" />
+              <div className="relative flex w-full h-full rounded-2xl bg-[#131B2F] border border-white/5 items-center justify-center shadow-[0_8px_20px_rgb(0,0,0,0.3)]">
+                <span className="material-symbols-outlined text-[40px] text-slate-400">search_off</span>
+              </div>
+            </div>
+            <h3 className="text-[18px] font-bold text-white mb-1">No matches found</h3>
+            <p className="text-slate-400 text-sm">Try adjusting your search or filters to find what you're looking for.</p>
           </div>
         )}
 
@@ -511,73 +539,126 @@ export default function WardrobeSection({
 
         {/* Modal */}
         {showModal && renderModal()}
+
+        {/* Delete Confirmation Dialog */}
+        {deleteConfirmItem && (
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl animate-[fadeUp_0.3s_ease] text-center space-y-4 text-slate-900">
+              <div className="flex items-center justify-center w-14 h-14 rounded-full bg-red-50 mx-auto">
+                <span className="material-symbols-outlined text-3xl text-red-500">delete</span>
+              </div>
+              <h3 className="text-lg font-bold">
+                {deleteConfirmItem._bulk ? `Delete ${deleteConfirmItem._ids.length} Items?` : 'Delete Item?'}
+              </h3>
+              <p className="text-sm text-gray-500">
+                {deleteConfirmItem._bulk
+                  ? `Are you sure you want to delete ${deleteConfirmItem._ids.length} selected items? This action cannot be undone.`
+                  : <>Are you sure you want to delete this{' '}
+                    <span className="font-semibold capitalize">{deleteConfirmItem.subcategory || deleteConfirmItem.type || 'item'}</span>?
+                    This action cannot be undone.</>
+                }
+              </p>
+              <div className="flex gap-3 pt-2">
+                <button onClick={() => setDeleteConfirmItem(null)}
+                  className="flex-1 bg-white border border-gray-200 text-gray-700 py-3 rounded-xl font-bold hover:bg-gray-50">
+                  Cancel
+                </button>
+                <button onClick={deleteConfirmItem._bulk ? confirmBulkDelete : confirmDelete}
+                  className="flex-1 bg-red-500 text-white py-3 rounded-xl font-bold hover:bg-red-600 flex items-center justify-center gap-2">
+                  <span className="material-symbols-outlined text-lg">delete</span> Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     )
   }
 
-  // ========== CATEGORY GRID VIEW ==========
+  // ========== PREMIUM CATEGORY GRID VIEW ==========
   return (
-    <div className="flex flex-col pb-4">
-      <header className="sticky top-0 z-10 flex items-center bg-[var(--background)]/80 backdrop-blur-md px-5 py-4 justify-between border-b border-gray-200">
-        <div className="flex items-center gap-2">
-          <button onClick={() => setShowDrawer(true)} className="flex size-10 items-center justify-center rounded-full hover:bg-gray-100 transition-colors">
-            <span className="material-symbols-outlined text-gray-600">menu</span>
+    <div className="flex flex-col pb-6 bg-[#0B0F19] min-h-screen text-slate-200">
+      <header className="sticky top-0 z-20 flex items-center bg-[#131B2F]/80 backdrop-blur-xl px-5 py-4 justify-between border-b border-white/5 shadow-sm">
+        <div className="flex items-center gap-3">
+          <button onClick={() => setShowDrawer(true)} className="flex size-10 items-center justify-center rounded-full hover:bg-white/5 transition-colors lg:hidden active:scale-95">
+            <span className="material-symbols-outlined text-slate-300">menu</span>
           </button>
-          <h1 className="text-xl font-bold tracking-tight">Wardrobe</h1>
+          <h1 className="text-[22px] font-black tracking-tight text-white">Wardrobe</h1>
         </div>
-        <div className="flex gap-3">
-          <button onClick={() => { setViewMode('items'); setSelectedCategory('') }} className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100">
-            <span className="material-symbols-outlined text-gray-600">search</span>
-          </button>
-          <button onClick={openAddModal} className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white">
-            <span className="material-symbols-outlined">add</span>
-          </button>
-        </div>
+        <button onClick={() => { setViewMode('items'); setSelectedCategory('') }} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/5 transition-colors active:scale-95" title="View all items">
+          <span className="material-symbols-outlined text-slate-300 text-[22px]">grid_view</span>
+        </button>
       </header>
 
-      <div className="px-5 pt-6 pb-3">
-        <h2 className="text-3xl font-extrabold italic tracking-tight text-gray-800">Elegant Collection</h2>
-        <p className="text-gray-500 text-sm mt-1">Curate your personal style, piece by piece.</p>
+      <div className="px-6 pt-8 pb-4">
+        <h2 className="text-3xl font-black tracking-tight text-white leading-tight">My Collection</h2>
+        <p className="text-slate-400 text-sm mt-1.5 font-medium">Organize and browse your digital closet</p>
       </div>
 
-      {/* Category grid */}
-      {categoryList.length > 0 ? (
-        <div className="grid grid-cols-2 gap-4 px-5 pb-6">
-          {categoryList.map(cat => (
-            <button
-              key={cat.type}
-              onClick={() => { setSelectedCategory(cat.type); setViewMode('items') }}
-              className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-200 cursor-pointer group shadow-sm text-left"
-            >
-              {cat.image ? (
-                <img
-                  src={cat.image}
-                  alt={cat.type}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-              ) : (
-                <div className="absolute inset-0 bg-gradient-to-b from-primary/20 to-primary/40 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-white text-5xl">checkroom</span>
-                </div>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 text-white">
-                <p className="text-lg font-bold capitalize">{cat.type}</p>
-                <p className="text-xs text-white/70">{cat.count} items</p>
-              </div>
-            </button>
-          ))}
+      {/* Premium Search bar + Add Item */}
+      <div className="flex items-center gap-3 px-6 py-2 mb-4">
+        <div className="relative flex-1 group">
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition-opacity" />
+          <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl z-10 group-focus-within:text-blue-400 transition-colors">search</span>
+          <input
+            type="text"
+            placeholder="Search all items..."
+            onClick={() => { setViewMode('items'); setSelectedCategory('') }}
+            readOnly
+            className="relative w-full h-12 pl-12 pr-4 rounded-xl border border-white/10 bg-[#131B2F] text-slate-200 text-sm cursor-pointer shadow-[0_4px_15px_rgba(0,0,0,0.3)] hover:border-white/20 hover:bg-[#1A233A] transition-all focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/50"
+          />
         </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-          <span className="material-symbols-outlined text-6xl text-gray-300 mb-4">checkroom</span>
-          <h3 className="text-xl font-bold text-gray-700 mb-2">No items yet</h3>
-          <p className="text-gray-500 text-sm mb-6">Add your first clothing item to see categories.</p>
-          <button onClick={openAddModal} className="bg-primary text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-primary/25">
-            Add Your First Item
-          </button>
-        </div>
-      )}
+        <button
+          onClick={openAddModal}
+          className="relative flex h-12 items-center gap-2 px-5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-bold shrink-0 shadow-[0_8px_16px_-6px_rgba(59,130,246,0.5)] hover:from-blue-500 hover:to-indigo-500 active:scale-[0.98] transition-all overflow-hidden group"
+        >
+          <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.2)_50%,transparent_75%)] bg-[length:250%_250%] animate-shimmer" />
+          <span className="material-symbols-outlined text-[20px] relative z-10 group-hover:rotate-90 transition-transform">add</span>
+          <span className="relative z-10">Add</span>
+        </button>
+      </div>
+
+      {(() => {
+        const CFG: Record<string, { icon: string; bg: string }> = {
+          top: { icon: 'dry_cleaning', bg: 'bg-gradient-to-br from-blue-400 to-indigo-500 ring-blue-500/20' },
+          bottom: { icon: 'styler', bg: 'bg-gradient-to-br from-purple-400 to-fuchsia-500 ring-purple-500/20' },
+          sweaters: { icon: 'wool', bg: 'bg-gradient-to-br from-teal-400 to-emerald-500 ring-teal-500/20' },
+          shoes: { icon: 'steps', bg: 'bg-gradient-to-br from-amber-400 to-orange-500 ring-amber-500/20' },
+          accessories: { icon: 'watch', bg: 'bg-gradient-to-br from-rose-400 to-pink-500 ring-rose-500/20' },
+          dresses: { icon: 'checkroom', bg: 'bg-gradient-to-br from-pink-400 to-rose-500 ring-pink-500/20' },
+          ethnic: { icon: 'diversity_3', bg: 'bg-gradient-to-br from-red-400 to-orange-500 ring-red-500/20' },
+        }
+        const FIXED = ['top', 'bottom', 'sweaters', 'shoes', 'accessories']
+        const HIDDEN = ['outerwear', 'activewear']
+        const list = FIXED.map(c => ({ type: c, count: (categories[c] || []).length }))
+        Object.keys(categories).forEach(c => { if (!FIXED.includes(c) && !HIDDEN.includes(c)) list.push({ type: c, count: categories[c].length }) })
+
+        return (
+          <div className="grid grid-cols-2 gap-4 px-6 pt-2 pb-8">
+            {list.map((cat, idx) => {
+              const cfg = CFG[cat.type] || { icon: 'checkroom', bg: 'bg-gradient-to-br from-gray-400 to-gray-500 ring-gray-500/20' }
+              return (
+                <button
+                  key={cat.type}
+                  onClick={() => { setSelectedCategory(cat.type); setViewMode('items') }}
+                  className="group relative flex flex-col items-center gap-4 py-8 px-5 rounded-[1.5rem] bg-[#131B2F] border border-white/5 shadow-[0_8px_30px_rgb(0,0,0,0.5)] hover:-translate-y-1 hover:bg-[#1A233A] hover:border-white/10 active:scale-[0.96] transition-all cursor-pointer overflow-hidden fade-up"
+                  style={{ animationDelay: `${idx * 0.05}s` }}
+                >
+                  <div className={`absolute -right-4 -bottom-4 w-24 h-24 ${cfg.bg} opacity-[0.1] rounded-full blur-2xl group-hover:scale-150 transition-transform duration-700`} />
+
+                  <div className={`flex size-14 items-center justify-center rounded-[1.2rem] ${cfg.bg} text-white shadow-[0_8px_16px_-6px_rgba(0,0,0,0.5)] ring-2 ring-white/10 group-hover:scale-110 group-hover:ring-white/30 transition-all`}>
+                    <span className="material-symbols-outlined text-[26px] font-light">{cfg.icon}</span>
+                  </div>
+                  <div className="text-center z-10">
+                    <p className="text-[15px] font-extrabold text-white capitalize leading-tight">{cat.type === 'top' ? 'Tops' : cat.type === 'bottom' ? 'Bottoms' : cat.type}</p>
+                    <p className="text-[11px] text-slate-400 font-semibold mt-1">{cat.count} items</p>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        )
+      })()}
 
       {/* Hamburger Drawer */}
       {showDrawer && (
@@ -652,14 +733,46 @@ export default function WardrobeSection({
       )}
 
       {showModal && renderModal()}
+
+      {/* Delete Confirmation Dialog */}
+      {deleteConfirmItem && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl animate-[fadeUp_0.3s_ease] text-center space-y-4 text-slate-900">
+            <div className="flex items-center justify-center w-14 h-14 rounded-full bg-red-50 mx-auto">
+              <span className="material-symbols-outlined text-3xl text-red-500">delete</span>
+            </div>
+            <h3 className="text-lg font-bold">
+              {deleteConfirmItem._bulk ? `Delete ${deleteConfirmItem._ids.length} Items?` : 'Delete Item?'}
+            </h3>
+            <p className="text-sm text-gray-500">
+              {deleteConfirmItem._bulk
+                ? `Are you sure you want to delete ${deleteConfirmItem._ids.length} selected items? This action cannot be undone.`
+                : <>Are you sure you want to delete this{' '}
+                  <span className="font-semibold capitalize">{deleteConfirmItem.subcategory || deleteConfirmItem.type || 'item'}</span>?
+                  This action cannot be undone.</>
+              }
+            </p>
+            <div className="flex gap-3 pt-2">
+              <button onClick={() => setDeleteConfirmItem(null)}
+                className="flex-1 bg-white border border-gray-200 text-gray-700 py-3 rounded-xl font-bold hover:bg-gray-50">
+                Cancel
+              </button>
+              <button onClick={deleteConfirmItem._bulk ? confirmBulkDelete : confirmDelete}
+                className="flex-1 bg-red-500 text-white py-3 rounded-xl font-bold hover:bg-red-600 flex items-center justify-center gap-2">
+                <span className="material-symbols-outlined text-lg">delete</span> Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 
   // ========== SHARED MODAL ==========
   function renderModal() {
     return (
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end justify-center z-50">
-        <div className="bg-white rounded-t-3xl p-6 w-full max-w-[430px] max-h-[90vh] overflow-y-auto space-y-4 shadow-xl animate-[fadeUp_0.3s_ease]">
+      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="bg-white rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4 shadow-xl animate-[fadeUp_0.3s_ease] text-slate-900">
 
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-xl font-bold">{editingItem ? 'Edit Item' : 'Add Clothing Item'}</h2>
@@ -698,7 +811,7 @@ export default function WardrobeSection({
             <div className="relative rounded-xl overflow-hidden bg-gray-100">
               <img src={previewUrl || editingItem?.signedUrl} alt="Preview" className="w-full h-64 object-cover" />
               {!editingItem && (
-                <button type="button" onClick={() => { setFile(null); setPreviewUrl(null) }}
+                <button type="button" onClick={() => { setFile(null); setPreviewUrl(null); setAiTags(null) }}
                   className="absolute top-3 right-3 bg-black/50 text-white w-8 h-8 rounded-full flex items-center justify-center">
                   <span className="material-symbols-outlined text-sm">close</span>
                 </button>
@@ -708,43 +821,59 @@ export default function WardrobeSection({
 
           <input id="file-input" type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
 
-          {/* AI Detection Results label */}
+          {/* Classifying indicator */}
+          {classifying && (
+            <div className="flex flex-col items-center justify-center py-6">
+              <span className="material-symbols-outlined text-4xl text-primary animate-spin mb-3">auto_fix_high</span>
+              <p className="text-sm text-gray-500 font-medium">Analyzing details...</p>
+            </div>
+          )}
+
+          {/* Editable fields */}
           <div className="flex items-center gap-2 pt-2">
             <span className="material-symbols-outlined text-primary text-xl">temp_preferences_custom</span>
-            <h3 className="text-base font-bold">Details</h3>
+            <h3 className="text-base font-bold">{editingItem ? 'Details' : (aiTags ? 'Edit Details' : 'Details')}</h3>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1.5 px-1">Category</label>
               <input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Tops"
-                className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
+                className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-slate-900 text-sm capitalize focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1.5 px-1">Color</label>
               <input value={color} onChange={(e) => setColor(e.target.value)} placeholder="e.g. Navy"
-                className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1.5 px-1">Gender</label>
-              <select value={gender} onChange={(e) => setGender(e.target.value)}
-                className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
-                <option value="">Select</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1.5 px-1">Season</label>
-              <select value={season} onChange={(e) => setSeason(e.target.value)}
-                className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
-                <option value="">Select</option>
-                <option value="All">All</option>
-                <option value="Summer">Summer</option>
-                <option value="Winter">Winter</option>
-              </select>
+                className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-slate-900 text-sm capitalize focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
             </div>
           </div>
+
+          {/* AI Tags Display */}
+          {aiTags && !editingItem && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-green-500 text-xl">check_circle</span>
+                <h3 className="text-base font-bold">Attributes</h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { label: 'Type', value: aiTags.type, icon: 'category' },
+                  { label: 'Item', value: aiTags.subcategory, icon: 'checkroom' },
+                  { label: 'Color', value: aiTags.color, icon: 'palette' },
+                  { label: 'Style', value: aiTags.style, icon: 'style' },
+                  { label: 'Material', value: aiTags.material, icon: 'texture' },
+                  { label: 'Pattern', value: aiTags.pattern, icon: 'grid_view' },
+                  { label: 'Fit', value: aiTags.fit, icon: 'straighten' },
+                ].filter(t => t.value).map(tag => (
+                  <span key={tag.label} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 text-sm border border-gray-200">
+                    <span className="material-symbols-outlined text-gray-500 text-sm">{tag.icon}</span>
+                    <span className="text-gray-500">{tag.label}:</span>
+                    <span className="font-semibold capitalize text-slate-900">{tag.value}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Occasion tags */}
           <div>
@@ -752,12 +881,12 @@ export default function WardrobeSection({
             <div className="flex flex-wrap gap-2">
               {OCCASION_OPTIONS.map(occ => (
                 <button key={occ} type="button" onClick={() => toggleOccasion(occ)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${selectedOccasions.includes(occ) ? 'bg-primary text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${selectedOccasions.includes(occ) ? 'bg-primary text-white shadow-sm' : 'bg-gray-100 text-slate-600 border border-gray-200 hover:bg-gray-200'}`}>
                   {occ}
                 </button>
               ))}
             </div>
-            {selectedOccasions.length === 0 && <p className="text-xs text-gray-400 mt-1">AI will auto-tag if none selected</p>}
+            {selectedOccasions.length === 0 && <p className="text-xs text-slate-500 mt-2 font-medium">AI will auto-tag if none selected</p>}
           </div>
 
           <div className="flex gap-3 pt-2">
@@ -765,9 +894,12 @@ export default function WardrobeSection({
               className="flex-1 bg-white border border-gray-200 text-gray-700 py-3.5 rounded-xl font-bold hover:bg-gray-50">
               Cancel
             </button>
-            <button onClick={handleSave} disabled={saving}
+            <button onClick={handleSave} disabled={saving || classifying}
               className="flex-1 bg-primary text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-2">
-              {saving ? <span className="pulse-soft">Saving...</span> : 'Save'}
+              {saving ? <span className="pulse-soft">Saving...</span>
+                : classifying ? <span className="pulse-soft">Classifying...</span>
+                  : editingItem ? 'Update'
+                    : 'Save'}
             </button>
           </div>
         </div>

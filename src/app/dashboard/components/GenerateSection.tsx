@@ -8,193 +8,225 @@ interface GenerateSectionProps {
   items: any[]
 }
 
-const OCCASIONS: Record<string, { icon: string; desc: string }> = {
-  'Casual': { icon: 'weekend', desc: 'Relaxed everyday wear, running errands, hanging out with friends.' },
-  'Work': { icon: 'work', desc: 'Professional business setting, office environment.' },
-  'Formal Event': { icon: 'diamond', desc: 'Black tie event, wedding, gala, or important ceremony.' },
-  'Party': { icon: 'celebration', desc: 'Birthday party, nightclub, or social gathering.' },
-  'Date Night': { icon: 'favorite', desc: 'Romantic evening outing, dinner date, or special occasion.' },
-  'Gym/Active': { icon: 'fitness_center', desc: 'Working out, exercising, sports activities.' },
-  'Vacation': { icon: 'beach_access', desc: 'Beach trip, holiday getaway, resort wear.' },
-  'Interview': { icon: 'business_center', desc: 'Job interview, important meeting. Professional attire.' },
+const OCCASIONS: Record<string, { icon: string; desc: string; gradient: string }> = {
+  'Casual': { icon: 'weekend', desc: 'Relaxed everyday wear', gradient: 'from-amber-400 to-orange-500' },
+  'Work': { icon: 'work', desc: 'Office & business attire', gradient: 'from-blue-500 to-indigo-600' },
+  'Date Night': { icon: 'restaurant', desc: 'Romantic evening look', gradient: 'from-rose-400 to-pink-600' },
+  'Formal Event': { icon: 'celebration', desc: 'Elegant formal wear', gradient: 'from-violet-500 to-purple-700' },
+  'Gym/Active': { icon: 'fitness_center', desc: 'Sporty & athletic', gradient: 'from-emerald-400 to-teal-600' },
+  'Party': { icon: 'nightlife', desc: 'Night out vibes', gradient: 'from-fuchsia-500 to-pink-600' },
+  'Vacation': { icon: 'beach_access', desc: 'Holiday getaway style', gradient: 'from-cyan-400 to-blue-500' },
+  'Interview': { icon: 'business_center', desc: 'Professional & polished', gradient: 'from-slate-500 to-gray-700' },
 }
 
 export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const [occasion, setOccasion] = useState('')
-  const [outfits, setOutfits] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
-  const [emptyMessage, setEmptyMessage] = useState('')
-  const [actionLoading, setActionLoading] = useState<{ [key: number]: boolean }>({})
-  const [actionMessage, setActionMessage] = useState<{ [key: number]: string }>({})
-  const [actionType, setActionType] = useState<{ [key: number]: 'success' | 'error' }>({})
+  const [outfits, setOutfits] = useState<any[]>([])
   const [showResults, setShowResults] = useState(false)
+  const [emptyMessage, setEmptyMessage] = useState('')
+  const [actionLoading, setActionLoading] = useState<Record<number, boolean>>({})
+  const [actionMessage, setActionMessage] = useState<Record<number, string>>({})
+  const [actionType, setActionType] = useState<Record<number, string>>({})
 
   const handleGenerate = async () => {
-    if (!user || !occasion) return
+    if (!occasion) return
     setLoading(true)
-    setOutfits([])
-    setEmptyMessage('')
-
-    const occasionDescription = OCCASIONS[occasion]?.desc || ''
-    const res = await fetch('/api/generate-outfit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: user.id, occasion, occasionDescription }),
-    })
-
-    const data = await res.json()
-    setOutfits(data.outfits || [])
-    setEmptyMessage(data.message || '')
-    setLoading(false)
     setShowResults(true)
+    setEmptyMessage('')
+    setOutfits([])
+    setActionMessage({})
+    setActionType({})
+    try {
+      const res = await fetch('/api/generate-outfit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ occasion, userId: user.id }),
+      })
+      const data = await res.json()
+      if (!res.ok) { setEmptyMessage(data.error || 'Generation failed'); return }
+      if (data.outfits.length === 0) { setEmptyMessage('No suitable items for this occasion. Try tagging more items!'); return }
+      setOutfits(data.outfits)
+    } catch (err) { setEmptyMessage('Network error') }
+    finally { setLoading(false) }
   }
 
   const handleWear = async (o: any, index: number) => {
-    if (!user) return
     setActionLoading(prev => ({ ...prev, [index]: true }))
-    setActionMessage(prev => ({ ...prev, [index]: '' }))
-
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-
-    const { data: existing } = await supabase.from('worn_outfits')
-      .select('*').eq('user_id', user.id).eq('occasion', occasion)
-      .eq('top_id', o.top?.id).eq('bottom_id', o.bottom?.id).eq('shoes_id', o.shoes?.id)
-      .gte('created_at', today.toISOString())
-
-    if (existing && existing.length > 0) {
-      setActionLoading(prev => ({ ...prev, [index]: false }))
-      setActionType(prev => ({ ...prev, [index]: 'error' }))
-      setActionMessage(prev => ({ ...prev, [index]: 'Already worn today!' }))
-      return
-    }
-
-    const { error } = await supabase.from('worn_outfits').insert({
-      user_id: user.id, occasion,
-      top_id: o.top?.id, bottom_id: o.bottom?.id, shoes_id: o.shoes?.id,
-    })
-    setActionLoading(prev => ({ ...prev, [index]: false }))
-    if (error) {
-      setActionType(prev => ({ ...prev, [index]: 'error' }))
-      setActionMessage(prev => ({ ...prev, [index]: 'Error: ' + error.message }))
-    } else {
+    try {
+      const topId = o.top?.id
+      const bottomId = o.bottom?.id
+      if (topId) {
+        await supabase.from('clothing_items').update({ last_worn: new Date().toISOString() }).eq('id', topId)
+      }
+      if (bottomId) {
+        await supabase.from('clothing_items').update({ last_worn: new Date().toISOString() }).eq('id', bottomId)
+      }
+      const { error } = await supabase.from('outfit_history').insert({
+        user_id: user.id,
+        occasion,
+        top_id: topId,
+        bottom_id: bottomId,
+        shoes_id: o.shoes?.id || null,
+        reasoning: o.reasoning || '',
+      })
+      if (error) throw error
+      setActionMessage(prev => ({ ...prev, [index]: '✅ Marked as worn!' }))
       setActionType(prev => ({ ...prev, [index]: 'success' }))
-      setActionMessage(prev => ({ ...prev, [index]: 'Worn! Great choice!' }))
+    } catch (err: any) {
+      setActionMessage(prev => ({ ...prev, [index]: err.message || 'Failed' }))
+      setActionType(prev => ({ ...prev, [index]: 'error' }))
     }
+    setActionLoading(prev => ({ ...prev, [index]: false }))
   }
 
   const handleSave = async (o: any, index: number) => {
-    if (!user) return
     setActionLoading(prev => ({ ...prev, [index]: true }))
-    setActionMessage(prev => ({ ...prev, [index]: '' }))
-
-    const { data: existing } = await supabase.from('saved_outfits')
-      .select('*').eq('user_id', user.id).eq('occasion', occasion)
-      .eq('top_id', o.top?.id).eq('bottom_id', o.bottom?.id).eq('shoes_id', o.shoes?.id)
-
-    if (existing && existing.length > 0) {
-      setActionLoading(prev => ({ ...prev, [index]: false }))
+    try {
+      const { error } = await supabase.from('saved_outfits').insert({
+        user_id: user.id,
+        occasion,
+        top_id: o.top?.id,
+        bottom_id: o.bottom?.id,
+        shoes_id: o.shoes?.id || null,
+        outerwear_id: o.outerwear?.id || null,
+        reasoning: o.reasoning || '',
+      })
+      if (error) {
+        if (error.code === '23505') {
+          setActionMessage(prev => ({ ...prev, [index]: 'Already saved!' }))
+          setActionType(prev => ({ ...prev, [index]: 'error' }))
+        } else throw error
+      } else {
+        setActionMessage(prev => ({ ...prev, [index]: '🔖 Outfit saved!' }))
+        setActionType(prev => ({ ...prev, [index]: 'success' }))
+      }
+    } catch (err: any) {
+      setActionMessage(prev => ({ ...prev, [index]: err.message || 'Failed' }))
       setActionType(prev => ({ ...prev, [index]: 'error' }))
-      setActionMessage(prev => ({ ...prev, [index]: 'Already saved!' }))
-      return
     }
-
-    const { error } = await supabase.from('saved_outfits').insert({
-      user_id: user.id, occasion,
-      top_id: o.top?.id, bottom_id: o.bottom?.id, shoes_id: o.shoes?.id,
-    })
     setActionLoading(prev => ({ ...prev, [index]: false }))
-    if (error) {
-      setActionType(prev => ({ ...prev, [index]: 'error' }))
-      setActionMessage(prev => ({ ...prev, [index]: 'Error: ' + error.message }))
-    } else {
-      setActionType(prev => ({ ...prev, [index]: 'success' }))
-      setActionMessage(prev => ({ ...prev, [index]: 'Saved!' }))
-    }
   }
 
   // ========== RESULTS VIEW ==========
   if (showResults) {
     return (
-      <div className="flex flex-col pb-4">
-        <header className="sticky top-0 z-10 flex items-center bg-[var(--background)]/80 backdrop-blur-md p-4 border-b border-gray-200">
-          <button onClick={() => { setShowResults(false); setOutfits([]); setOccasion('') }}
-            className="flex size-10 items-center justify-center rounded-full hover:bg-primary/10">
-            <span className="material-symbols-outlined">arrow_back</span>
-          </button>
-          <h2 className="text-lg font-bold leading-tight tracking-tight flex-1 text-center">Style Suggestion</h2>
-          <div className="size-10" />
+      <div className="flex flex-col pb-4 min-h-screen bg-[#0B0F19] text-slate-200">
+        {/* Premium header with gradient */}
+        <header className="relative overflow-hidden">
+          <div className={`bg-gradient-to-br ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} px-5 pt-5 pb-8`}>
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.15),transparent_60%)]" />
+            <div className="relative z-10">
+              <button onClick={() => { setShowResults(false); setOutfits([]); setOccasion('') }}
+                className="flex size-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-md text-white mb-4 hover:bg-white/25 transition-all">
+                <span className="material-symbols-outlined">arrow_back</span>
+              </button>
+              <div className="flex items-center gap-3">
+                <span className="material-symbols-outlined text-4xl text-white/90">{OCCASIONS[occasion]?.icon}</span>
+                <div>
+                  <p className="text-white/60 text-xs font-bold uppercase tracking-widest">Your Outfits</p>
+                  <h2 className="text-2xl font-extrabold text-white tracking-tight">{occasion}</h2>
+                </div>
+              </div>
+            </div>
+          </div>
+          {/* Curved bottom edge */}
+          <div className="h-5 bg-[#0B0F19] -mt-5 rounded-t-3xl relative z-10" />
         </header>
 
         {loading && (
-          <div className="flex flex-col items-center justify-center py-20">
-            <span className="material-symbols-outlined text-5xl text-primary animate-spin mb-4">auto_fix_high</span>
-            <p className="text-gray-500 text-sm font-medium">Styling your outfit...</p>
+          <div className="flex flex-col items-center justify-center py-20 fade-in">
+            <div className="relative">
+              <div className="w-20 h-20 rounded-full bg-blue-500/20 flex items-center justify-center shadow-[0_0_30px_rgba(59,130,246,0.3)]">
+                <span className="material-symbols-outlined text-4xl text-blue-400 animate-spin">auto_fix_high</span>
+              </div>
+              <div className="absolute inset-0 rounded-full border-2 border-blue-500/20 animate-ping" />
+            </div>
+            <p className="text-slate-300 text-sm font-medium mt-6">AI is styling your outfit...</p>
+            <p className="text-slate-500 text-xs mt-1">Analyzing your wardrobe</p>
           </div>
         )}
 
         {!loading && emptyMessage && (
-          <div className="flex flex-col items-center justify-center m-6 p-8 rounded-2xl bg-white border border-gray-100 text-center">
-            <span className="material-symbols-outlined text-5xl text-gray-300 mb-4">sentiment_neutral</span>
-            <p className="text-gray-500 text-sm">{emptyMessage}</p>
+          <div className="flex flex-col items-center justify-center m-5 p-8 rounded-[1.5rem] bg-[#131B2F] border border-white/5 text-center shadow-[0_8px_30px_rgb(0,0,0,0.5)]">
+            <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 border border-white/5">
+              <span className="material-symbols-outlined text-3xl text-slate-400">sentiment_neutral</span>
+            </div>
+            <p className="text-slate-300 text-sm font-medium">{emptyMessage}</p>
+            <button onClick={() => { setShowResults(false); setOccasion('') }}
+              className="mt-4 text-blue-400 text-sm font-bold hover:text-blue-300 transition-colors">Try another occasion</button>
           </div>
         )}
 
         {!loading && outfits.length > 0 && (
-          <div className="space-y-6 p-4">
+          <div className="space-y-6 px-5 mt-2">
             {outfits.map((o, index) => (
-              <div key={index} className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm fade-up">
-                {/* Outfit Header */}
-                <div className="px-5 pt-5 pb-3">
+              <div key={index} className="bg-[#131B2F] rounded-[1.5rem] border border-white/5 overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.5)] hover:border-white/10 transition-colors fade-up"
+                style={{ animationDelay: `${index * 150}ms` }}>
+
+                {/* Outfit Header with colored accent */}
+                <div className="relative px-5 pt-5 pb-3">
+                  <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'}`} />
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs text-gray-400 font-medium uppercase tracking-widest">Look #{index + 1}</span>
-                    <span className="text-xs font-bold text-primary bg-primary/10 px-3 py-1 rounded-full">{occasion}</span>
-                  </div>
-                  <h3 className="text-xl font-extrabold tracking-tight">Outfit {index + 1}</h3>
-                </div>
-
-                {/* Item list */}
-                <div className="px-5 space-y-3 pb-4">
-                  {[
-                    { label: 'Top', item: o.top },
-                    { label: 'Bottom', item: o.bottom },
-                    { label: 'Shoes', item: o.shoes },
-                  ].filter(x => x.item).map((x) => {
-                    const full = items.find(i => i.id === x.item.id)
-                    return (
-                      <div key={x.label} className="flex items-center gap-3 p-3 rounded-xl bg-gray-50">
-                        <div className="w-14 h-14 rounded-lg overflow-hidden bg-gray-200 shrink-0">
-                          {full?.signedUrl ? (
-                            <img src={full.signedUrl} alt={x.label} className="w-full h-full object-cover" />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <span className="material-symbols-outlined text-gray-300">image</span>
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold capitalize truncate">{x.item.subcategory || x.label}</p>
-                          <p className="text-xs text-gray-400 capitalize">{x.item.color}</p>
-                        </div>
+                    <div className="flex items-center gap-2">
+                      <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} flex items-center justify-center`}>
+                        <span className="text-white text-sm font-black">{index + 1}</span>
                       </div>
-                    )
-                  })}
+                      <div>
+                        <p className="text-[10px] text-slate-400 font-extrabold uppercase tracking-widest">Look #{index + 1}</p>
+                        <h3 className="text-[17px] font-black text-white tracking-tight">Outfit {index + 1}</h3>
+                      </div>
+                    </div>
+                    <span className={`text-[10px] font-bold text-white px-2.5 py-1 rounded-full bg-gradient-to-r ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} shadow-[0_0_10px_rgba(255,255,255,0.1)]`}>{occasion}</span>
+                  </div>
                 </div>
 
-                {/* Reasoning / Stylist's Note */}
+                {/* Items as horizontal cards */}
+                <div className="px-5 pb-5">
+                  <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2 px-1 -mx-1">
+                    {[
+                      { label: 'Top', item: o.top, icon: 'shirt' },
+                      { label: 'Bottom', item: o.bottom, icon: 'straighten' },
+                      { label: 'Shoes', item: o.shoes, icon: 'steps' },
+                    ].filter(x => x.item).map((x) => {
+                      const full = items.find(i => i.id === x.item.id)
+                      return (
+                        <div key={x.label} className="group shrink-0 w-[140px] rounded-[1.25rem] bg-[#1A233A] border border-white/5 overflow-hidden shadow-[0_4px_15px_rgba(0,0,0,0.3)] hover:border-white/20 transition-all">
+                          <div className="w-full h-[120px] bg-[#0B0F19] overflow-hidden relative">
+                            {full?.signedUrl ? (
+                              <img src={full.signedUrl} alt={x.label} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <span className="material-symbols-outlined text-3xl text-slate-600">{x.icon}</span>
+                              </div>
+                            )}
+                            <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                          </div>
+                          <div className="p-3 bg-[#1A233A]">
+                            <p className="text-[10px] text-slate-400 font-black uppercase tracking-wider">{x.label}</p>
+                            <p className="text-[13px] font-bold text-white capitalize truncate leading-tight mt-0.5">{x.item.subcategory || x.label}</p>
+                            <p className="text-[11px] text-slate-500 font-semibold capitalize mt-0.5">{x.item.color}</p>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Stylist reasoning */}
                 {o.reasoning && (
-                  <div className="mx-5 mb-4 p-4 rounded-xl bg-primary/5 border border-primary/10">
+                  <div className="mx-5 mb-5 p-4 rounded-xl bg-blue-500/10 border border-blue-500/20 shadow-[inset_0_0_20px_rgba(59,130,246,0.05)]">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="material-symbols-outlined text-primary text-lg">auto_fix_high</span>
-                      <p className="text-xs font-bold text-primary uppercase tracking-wider">Stylist&apos;s Note</p>
+                      <span className="material-symbols-outlined text-blue-400 text-[18px]">auto_fix_high</span>
+                      <p className="text-[11px] font-black text-blue-400 uppercase tracking-wider">Stylist&apos;s Note</p>
                     </div>
-                    <p className="text-sm text-gray-600 italic leading-relaxed">{o.reasoning}</p>
+                    <p className="text-[13px] text-slate-300 italic leading-relaxed font-medium">{o.reasoning}</p>
                   </div>
                 )}
 
                 {/* Action feedback */}
                 {actionMessage[index] && (
-                  <div className={`mx-5 mb-3 p-3 rounded-xl text-sm text-center font-medium ${actionType[index] === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                  <div className={`mx-5 mb-4 p-3 rounded-xl text-sm text-center font-bold ${actionType[index] === 'success' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
                     {actionMessage[index]}
                   </div>
                 )}
@@ -202,12 +234,12 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                 {/* Action buttons */}
                 <div className="flex gap-3 p-5 pt-0">
                   <button onClick={() => handleWear(o, index)} disabled={actionLoading[index]}
-                    className="flex-1 py-3 rounded-xl bg-primary text-white text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2">
-                    {actionLoading[index] ? '...' : <><span className="material-symbols-outlined text-lg">checkroom</span> Wear</>}
+                    className={`flex-1 py-3.5 rounded-xl text-white text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2 bg-gradient-to-r ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] active:scale-[0.98] transition-all`}>
+                    {actionLoading[index] ? '...' : <><span className="material-symbols-outlined text-[18px]">checkroom</span> Wear Today</>}
                   </button>
                   <button onClick={() => handleSave(o, index)} disabled={actionLoading[index]}
-                    className="flex-1 py-3 rounded-xl bg-white border border-gray-200 text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2">
-                    {actionLoading[index] ? '...' : <><span className="material-symbols-outlined text-lg">bookmark</span> Save</>}
+                    className="flex-1 py-3.5 rounded-xl bg-[#1A233A] border border-white/10 text-white text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2 hover:bg-white/10 active:scale-[0.98] transition-all">
+                    {actionLoading[index] ? '...' : <><span className="material-symbols-outlined text-[18px]">bookmark</span> Save</>}
                   </button>
                 </div>
               </div>
@@ -220,59 +252,79 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
 
   // ========== OCCASION SELECTION VIEW ==========
   return (
-    <div className="flex flex-col pb-4">
-      <header className="sticky top-0 z-10 flex items-center bg-[var(--background)]/80 backdrop-blur-md p-4 border-b border-gray-200">
-        <h2 className="text-lg font-bold leading-tight tracking-tight flex-1 text-center">Style Preferences</h2>
-      </header>
-
-      <div className="px-5 pt-6">
-        <h2 className="text-2xl font-extrabold tracking-tight">What&apos;s the occasion?</h2>
-        <p className="text-gray-500 text-sm mt-1 mb-4">Tell us more about the event</p>
-
-        {/* Progress bar */}
-        <div className="flex items-center gap-3 mb-6">
-          <div className="flex-1 h-2 rounded-full bg-gray-200 overflow-hidden">
-            <div className={`h-full bg-primary rounded-full transition-all duration-500 ${occasion ? 'w-full' : 'w-1/3'}`} />
+    <div className="flex flex-col pb-6 min-h-screen bg-[#0B0F19] text-slate-200">
+      {/* Premium hero section */}
+      <div className="relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[#131B2F] via-[#1A233A] to-[#0B0F19] px-5 pt-6 pb-12 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.5)] border-b border-white/5">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(59,130,246,0.1),transparent_60%)]" />
+          <div className="absolute inset-0 shimmer-bg opacity-30" />
+          <div className="relative z-10">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="relative w-12 h-12">
+                <div className="absolute inset-0 bg-blue-500/20 rounded-2xl blur-lg animate-pulse" />
+                <div className="relative w-full h-full rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-[0_4px_15px_rgba(59,130,246,0.4)] border border-white/10">
+                  <span className="material-symbols-outlined text-2xl text-white">auto_fix_high</span>
+                </div>
+              </div>
+              <div>
+                <p className="text-blue-400 text-[10px] font-black uppercase tracking-widest drop-shadow-[0_0_8px_rgba(59,130,246,0.5)]">AI Stylist</p>
+                <h2 className="text-[22px] font-black text-white tracking-tight leading-tight">What&apos;s the occasion?</h2>
+              </div>
+            </div>
+            <p className="text-slate-400 text-sm font-medium">Choose your vibe and let AI curate the perfect outfit from your wardrobe.</p>
           </div>
-          <span className="text-xs font-bold text-gray-500">{occasion ? '100%' : '33%'}</span>
         </div>
       </div>
 
       {/* Occasion grid */}
-      <div className="grid grid-cols-2 gap-4 px-5 pb-6">
+      <div className="grid grid-cols-2 gap-4 px-5 pb-6 pt-6">
         {Object.entries(OCCASIONS).map(([key, val]) => (
           <button
             key={key}
             onClick={() => setOccasion(key)}
-            className={`relative flex flex-col items-start p-4 rounded-2xl border-2 transition-all text-left aspect-[4/3] justify-end ${occasion === key
-                ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
-                : 'border-transparent bg-white hover:border-primary/30'
+            className={`relative flex flex-col items-start rounded-[1.5rem] border transition-all text-left overflow-hidden group ${occasion === key
+              ? 'border-transparent shadow-[0_8px_30px_rgb(0,0,0,0.6)] scale-[0.98] ring-2 ring-white/20'
+              : 'border-white/5 bg-[#131B2F] hover:bg-[#1A233A] hover:border-white/10 shadow-[0_4px_20px_rgb(0,0,0,0.3)]'
               }`}
           >
             {occasion === key && (
-              <div className="absolute top-3 right-3 bg-primary text-white rounded-full p-1">
-                <span className="material-symbols-outlined text-sm">check</span>
-              </div>
+              <div className="absolute inset-0 bg-[#1A233A] opacity-90 z-0" />
             )}
-            <span className={`material-symbols-outlined text-3xl mb-2 ${occasion === key ? 'text-primary' : 'text-gray-400'}`}>
-              {val.icon}
-            </span>
-            <p className="text-base font-bold">{key}</p>
+
+            {/* Gradient accent bar */}
+            <div className={`absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r ${val.gradient} ${occasion === key ? 'opacity-100' : 'opacity-30 group-hover:opacity-60'} transition-opacity z-10`} />
+
+            <div className="p-4 pt-5 flex-1 flex flex-col justify-end w-full relative z-10">
+              {occasion === key && (
+                <div className="absolute top-4 right-3 bg-gradient-to-r from-blue-500 to-indigo-500 text-white rounded-full p-1 shadow-[0_0_10px_rgba(59,130,246,0.5)]">
+                  <span className="material-symbols-outlined text-[14px] font-bold">check</span>
+                </div>
+              )}
+              <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${val.gradient} flex items-center justify-center mb-3 transition-all ${occasion === key ? 'shadow-[0_4px_15px_rgba(0,0,0,0.5)] scale-110' : 'opacity-80 group-hover:opacity-100'}`}>
+                <span className="material-symbols-outlined text-xl text-white font-light">{val.icon}</span>
+              </div>
+              <p className={`text-[15px] font-extrabold transition-colors ${occasion === key ? 'text-white' : 'text-slate-200'}`}>{key}</p>
+              <p className={`text-[11px] mt-0.5 font-medium transition-colors ${occasion === key ? 'text-slate-300' : 'text-slate-400'}`}>{val.desc}</p>
+            </div>
           </button>
         ))}
       </div>
 
       {/* Generate button */}
-      <div className="p-5 pt-0">
+      <div className="p-5 pt-0 mt-2">
         <button
           onClick={handleGenerate}
           disabled={loading || !occasion}
-          className="w-full bg-primary hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-primary/25 transition-all disabled:opacity-50 flex items-center justify-center gap-2 text-lg"
+          className={`w-full text-white font-black py-4 rounded-2xl shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2 text-lg group relative overflow-hidden ${occasion ? `bg-gradient-to-r ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} hover:shadow-[0_10px_30px_rgba(0,0,0,0.4)] active:scale-[0.98]` : 'bg-[#1A233A] text-slate-500'}`}
         >
+          {occasion && <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.2)_50%,transparent_75%)] bg-[length:250%_250%] animate-shimmer" />}
           {loading ? (
-            <span className="pulse-soft">Generating...</span>
+            <span className="pulse-soft relative z-10">Generating...</span>
           ) : (
-            <>Generate Outfits <span className="material-symbols-outlined">arrow_forward</span></>
+            <>
+              <span className="relative z-10">Generate Outfits</span>
+              <span className={`material-symbols-outlined relative z-10 transition-transform ${occasion ? 'group-hover:rotate-12' : ''}`}>auto_fix_high</span>
+            </>
           )}
         </button>
       </div>

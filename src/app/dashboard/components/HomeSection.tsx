@@ -93,150 +93,169 @@ export default function HomeSection({ user, items, setActiveSection, onAddItem }
     const favouriteItems = items.filter(item => item.is_favourite).slice(0, 4)
 
     return (
-        <div className="flex flex-col pb-4">
-            {/* ========== GRADIENT HERO HEADER ========== */}
-            <header className="relative overflow-hidden">
-                {/* Background gradient */}
-                <div className="absolute inset-0 bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#144bb8]" />
-                <div className="absolute inset-0 shimmer-bg" />
+        <div className="flex flex-col pb-6 bg-[#0B0F19] min-h-screen text-slate-200">
+            {/* ========== PREMIUM HERO HEADER ========== */}
+            <header className="relative overflow-hidden rounded-b-[2.5rem] shadow-[0_20px_40px_-15px_rgba(20,75,184,0.3)] mb-6">
+                {/* Background gradient with mesh effect */}
+                <div className="absolute inset-0 bg-[#020817]" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-indigo-900/40 via-[#020817] to-[#020817]" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,_var(--tw-gradient-stops))] from-blue-900/40 via-transparent to-transparent" />
 
-                {/* Decorative orbs */}
-                <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-indigo-500/20 blur-3xl float-anim" />
-                <div className="absolute bottom-0 -left-10 w-32 h-32 rounded-full bg-blue-400/15 blur-2xl float-anim-d1" />
+                {/* Decorative animated orbs for premium feel */}
+                <div className="absolute -top-20 -right-10 w-64 h-64 rounded-full bg-indigo-500/20 blur-[60px] animate-pulse" style={{ animationDuration: '4s' }} />
+                <div className="absolute top-20 -left-20 w-56 h-56 rounded-full bg-blue-500/20 blur-[50px] animate-pulse" style={{ animationDuration: '6s' }} />
+                <div className="absolute bottom-[-10%] right-[10%] w-48 h-48 rounded-full bg-pink-500/10 blur-[40px] float-anim" />
 
-                <div className="relative z-10 px-5 pt-6 pb-8">
-                    {/* Top bar */}
-                    <div className="flex items-center justify-between mb-6">
-                        <div className="flex items-center gap-3">
-                            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/15 backdrop-blur-md text-white font-bold text-lg ring-2 ring-white/20">
+                <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay" />
+
+                <div className="relative z-10 px-6 pt-8 pb-10">
+                    {/* Top bar with glassmorphism */}
+                    <div className="flex items-center justify-between mb-8">
+                        <div className="flex items-center gap-3 bg-white/5 backdrop-blur-xl rounded-full pr-4 p-1 border border-white/10 shadow-lg">
+                            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 text-white font-bold text-lg shadow-inner">
                                 {profile?.name ? profile.name.charAt(0).toUpperCase() : user.email?.charAt(0).toUpperCase()}
                             </div>
                             <div>
-                                <p className="text-white/60 text-xs font-medium">{getGreeting()}</p>
-                                <h2 className="text-white text-lg font-bold leading-tight tracking-tight">{userName}</h2>
+                                <p className="text-white/60 text-[10px] uppercase tracking-wider font-semibold">{getGreeting()}</p>
+                                <h2 className="text-white/90 text-sm font-bold tracking-wide">{userName}</h2>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
-                            <button className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 backdrop-blur-md border border-white/10">
-                                <span className="material-symbols-outlined text-white/80 text-xl">notifications</span>
+                            <button className="flex h-11 w-11 items-center justify-center rounded-full bg-white/5 backdrop-blur-xl border border-white/10 text-white/80 hover:bg-white/10 hover:text-white transition-all shadow-lg active:scale-95">
+                                <span className="material-symbols-outlined text-xl">notifications</span>
                             </button>
                             <button
                                 onClick={() => setActiveSection('profile')}
-                                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 backdrop-blur-md border border-white/10"
+                                className="flex h-11 w-11 items-center justify-center rounded-full bg-white/5 backdrop-blur-xl border border-white/10 text-white/80 hover:bg-white/10 hover:text-white transition-all shadow-lg active:scale-95"
                             >
-                                <span className="material-symbols-outlined text-white/80 text-xl">settings</span>
+                                <span className="material-symbols-outlined text-xl">settings</span>
                             </button>
                         </div>
                     </div>
 
                     {/* Hero title */}
-                    <div className="mb-6">
-                        <h1 className="text-white text-2xl font-extrabold tracking-tight leading-snug">
-                            Your Style,<br />
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-indigo-300 to-pink-300">
-                                Elevated by AI
+                    <div className="mb-8 pl-1">
+                        <h1 className="text-white text-3xl sm:text-4xl font-black tracking-tight leading-[1.15]">
+                            Evolve Your<br />
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-pink-400 drop-shadow-[0_0_15px_rgba(167,139,250,0.3)]">
+                                Digital Wardrobe
                             </span>
                         </h1>
+                        <p className="text-blue-100/60 text-sm mt-3 font-medium max-w-[280px]">
+                            AI-powered styling and organization for the modern individual.
+                        </p>
                     </div>
 
-                    {/* Stats row */}
-                    <div className="grid grid-cols-4 gap-2">
+                    {/* Highly stylized Stats row */}
+                    <div className="grid grid-cols-4 gap-3">
                         {[
-                            { value: totalItems, label: 'Items', icon: 'checkroom', color: 'from-blue-500/20 to-blue-600/20' },
-                            { value: favCount, label: 'Faves', icon: 'favorite', color: 'from-pink-500/20 to-rose-600/20' },
-                            { value: savedCount, label: 'Outfits', icon: 'bookmark', color: 'from-indigo-500/20 to-purple-600/20' },
-                            { value: wornCount, label: 'Worn', icon: 'history', color: 'from-emerald-500/20 to-teal-600/20' },
+                            { value: totalItems, label: 'Items', icon: 'checkroom', color: 'text-blue-400', bg: 'from-blue-500/10 to-transparent border-blue-500/20', action: () => setActiveSection('wardrobe') },
+                            { value: favCount, label: 'Faves', icon: 'favorite', color: 'text-pink-400', bg: 'from-pink-500/10 to-transparent border-pink-500/20', action: () => setActiveSection('wardrobe') },
+                            { value: savedCount, label: 'Outfits', icon: 'bookmark', color: 'text-indigo-400', bg: 'from-indigo-500/10 to-transparent border-indigo-500/20', action: () => setActiveSection('saved') },
+                            { value: wornCount, label: 'Worn', icon: 'history', color: 'text-emerald-400', bg: 'from-emerald-500/10 to-transparent border-emerald-500/20', action: () => setActiveSection('saved') },
                         ].map((stat, i) => (
-                            <div
+                            <button
                                 key={stat.label}
-                                className={`flex flex-col items-center gap-1 p-3 rounded-2xl bg-gradient-to-b ${stat.color} backdrop-blur-md border border-white/10 fade-up`}
+                                onClick={stat.action}
+                                className={`group flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-gradient-to-b ${stat.bg} bg-white/5 backdrop-blur-md border hover:bg-white/10 transition-all cursor-pointer shadow-lg active:scale-90 fade-up`}
                                 style={{ animationDelay: `${i * 0.1}s` }}
                             >
-                                <span className="material-symbols-outlined text-white/70 text-lg fill-icon">{stat.icon}</span>
-                                <p className="text-white text-xl font-bold">{stat.value}</p>
-                                <p className="text-white/50 text-[10px] font-semibold uppercase tracking-wider">{stat.label}</p>
-                            </div>
+                                <span className={`material-symbols-outlined text-xl ${stat.color} group-hover:scale-110 transition-transform`}>{stat.icon}</span>
+                                <div className="text-center">
+                                    <p className="text-white text-lg font-black leading-none">{stat.value}</p>
+                                    <p className="text-white/40 text-[9px] font-bold uppercase tracking-widest mt-1">{stat.label}</p>
+                                </div>
+                            </button>
                         ))}
                     </div>
                 </div>
             </header>
 
-            {/* ========== QUICK ACTIONS ========== */}
-            <section className="px-4 -mt-3">
-                <div className="grid grid-cols-2 gap-3">
+            {/* ========== PREMIUM QUICK ACTIONS ========== */}
+            <section className="px-5">
+                <div className="grid grid-cols-2 gap-4">
                     <button
                         onClick={onAddItem}
-                        className="card-glow flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm border border-gray-100 active:scale-95 transition-transform"
+                        className="group relative flex flex-col items-start gap-4 rounded-[1.5rem] bg-[#131B2F] p-5 shadow-[0_8px_30px_rgb(0,0,0,0.5)] border border-white/5 overflow-hidden active:scale-95 transition-all hover:bg-[#1A233A] hover:border-white/10"
                     >
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-500/25">
-                            <span className="material-symbols-outlined text-[22px]">add_circle</span>
+                        <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-blue-500/10 to-transparent rounded-bl-full -z-10 group-hover:scale-110 transition-transform" />
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-[0_8px_16px_-6px_rgba(59,130,246,0.5)] hover:shadow-blue-500/50 transition-all">
+                            <span className="material-symbols-outlined text-2xl font-light">add_circle</span>
                         </div>
-                        <div className="text-left">
-                            <h3 className="text-sm font-bold">Add Item</h3>
-                            <p className="text-[10px] text-gray-400 font-medium">Snap or upload</p>
+                        <div className="text-left z-10">
+                            <h3 className="text-sm font-extrabold text-white group-hover:text-blue-400 transition-colors">Add Item</h3>
+                            <p className="text-[11px] text-slate-400 font-medium mt-0.5">Digitize your clothing</p>
                         </div>
                     </button>
                     <button
                         onClick={() => setActiveSection('generate')}
-                        className="card-glow flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm border border-gray-100 active:scale-95 transition-transform"
+                        className="group relative flex flex-col items-start gap-4 rounded-[1.5rem] bg-[#131B2F] p-5 shadow-[0_8px_30px_rgb(0,0,0,0.5)] border border-white/5 overflow-hidden active:scale-95 transition-all hover:bg-[#1A233A] hover:border-white/10"
                     >
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 text-white shadow-lg shadow-pink-500/25">
-                            <span className="material-symbols-outlined text-[22px]">auto_fix_high</span>
+                        <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-pink-500/10 to-transparent rounded-bl-full -z-10 group-hover:scale-110 transition-transform" />
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 to-rose-600 text-white shadow-[0_8px_16px_-6px_rgba(236,72,153,0.5)] hover:shadow-pink-500/50 transition-all">
+                            <span className="material-symbols-outlined text-2xl font-light">auto_fix_high</span>
                         </div>
-                        <div className="text-left">
-                            <h3 className="text-sm font-bold">Get Styled</h3>
-                            <p className="text-[10px] text-gray-400 font-medium">AI suggestions</p>
+                        <div className="text-left z-10">
+                            <h3 className="text-sm font-extrabold text-white group-hover:text-pink-400 transition-colors">Get Styled</h3>
+                            <p className="text-[11px] text-slate-400 font-medium mt-0.5">AI outfit suggestions</p>
                         </div>
                     </button>
                 </div>
             </section>
 
-            {/* ========== DAILY STYLE TIP ========== */}
-            <section className="px-4 pt-6 fade-up fade-up-d1">
-                <div className="gradient-border rounded-2xl bg-white p-4 overflow-hidden">
-                    <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white float-anim">
-                            <span className="material-symbols-outlined text-xl">{todaysTip.icon}</span>
+            {/* ========== PREMIUM DAILY STYLE TIP ========== */}
+            <section className="px-5 pt-8 fade-up fade-up-d1">
+                <div className="relative rounded-[1.5rem] bg-gradient-to-br from-gray-900 to-gray-800 p-5 overflow-hidden shadow-[0_10px_30px_rgb(0,0,0,0.15)] group">
+                    {/* Decorative background element for tip card */}
+                    <div className="absolute -right-6 -bottom-6 text-white/5 rotate-[-15deg] group-hover:rotate-[-5deg] transition-transform duration-700 pointer-events-none">
+                        <span className="material-symbols-outlined text-[140px] leading-none">{todaysTip.icon}</span>
+                    </div>
+
+                    <div className="relative flex items-start gap-4 z-10">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_8px_16px_-6px_rgba(245,158,11,0.5)] float-anim">
+                            <span className="material-symbols-outlined text-[22px]">{todaysTip.icon}</span>
                         </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
-                                <h3 className="text-xs font-bold text-amber-600 uppercase tracking-wider">Daily Style Tip</h3>
-                                <span className="text-[10px] text-gray-300">✦</span>
+                        <div className="flex-1 min-w-0 pt-0.5">
+                            <div className="flex items-center gap-2 mb-1.5">
+                                <h3 className="text-[11px] font-black text-amber-400 uppercase tracking-widest">Fashion Insight</h3>
                             </div>
-                            <p className="text-sm text-gray-600 leading-relaxed italic">&ldquo;{todaysTip.tip}&rdquo;</p>
+                            <p className="text-sm text-white/90 leading-relaxed font-medium">"{todaysTip.tip}"</p>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* ========== WARDROBE INSIGHTS ========== */}
+            {/* ========== PREMIUM WARDROBE INSIGHTS ========== */}
             {categoryBreakdown.length > 0 && (
-                <section className="px-4 pt-6 fade-up fade-up-d2">
-                    <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-base font-bold tracking-tight">Wardrobe Breakdown</h3>
-                        <button onClick={() => setActiveSection('wardrobe')} className="text-primary text-xs font-bold">
-                            View All →
+                <section className="px-5 pt-8 fade-up fade-up-d2">
+                    <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-[17px] font-extrabold tracking-tight text-white">Wardrobe Breakdown</h3>
+                        <button onClick={() => setActiveSection('wardrobe')} className="flex items-center gap-1 text-indigo-400 text-xs font-bold hover:text-indigo-300 transition-colors bg-indigo-500/10 px-3 py-1.5 rounded-full border border-indigo-500/20">
+                            View All <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
                         </button>
                     </div>
-                    <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm space-y-3">
+                    <div className="bg-[#131B2F] rounded-[1.5rem] p-5 shadow-[0_8px_30px_rgb(0,0,0,0.5)] border border-white/5 space-y-4 relative overflow-hidden">
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-white/5 to-transparent rounded-bl-[100px] -z-10" />
                         {categoryBreakdown.map(([cat, count], i) => {
                             const percentage = Math.round((count / totalItems) * 100)
                             const colors = [
-                                'from-blue-500 to-indigo-500',
-                                'from-pink-500 to-rose-500',
-                                'from-emerald-500 to-teal-500',
-                                'from-amber-500 to-orange-500',
+                                'from-blue-500 to-indigo-500 shadow-[0_0_15px_rgba(59,130,246,0.5)]',
+                                'from-pink-500 to-rose-500 shadow-[0_0_15px_rgba(236,72,153,0.5)]',
+                                'from-emerald-500 to-teal-500 shadow-[0_0_15px_rgba(16,185,129,0.5)]',
+                                'from-amber-500 to-orange-500 shadow-[0_0_15px_rgba(245,158,11,0.5)]',
                             ]
                             return (
-                                <div key={cat} className="flex items-center gap-3">
-                                    <p className="text-xs font-semibold text-gray-500 w-20 capitalize truncate">{cat}</p>
-                                    <div className="flex-1 h-2.5 rounded-full bg-gray-100 overflow-hidden">
+                                <div key={cat} className="group flex items-center gap-3">
+                                    <p className="text-xs font-bold text-slate-300 w-24 capitalize truncate group-hover:text-white transition-colors">{cat}</p>
+                                    <div className="flex-1 h-2 rounded-full bg-[#0B0F19] overflow-hidden border border-white/5">
                                         <div
-                                            className={`h-full rounded-full bg-gradient-to-r ${colors[i % colors.length]} transition-all duration-1000`}
+                                            className={`h-full rounded-full bg-gradient-to-r ${colors[i % colors.length]} relative overflow-hidden transition-all duration-1000 group-hover:brightness-125`}
                                             style={{ width: `${percentage}%` }}
-                                        />
+                                        >
+                                            <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.3)_50%,transparent_75%)] bg-[length:250%_250%] animate-shimmer" />
+                                        </div>
                                     </div>
-                                    <p className="text-xs font-bold text-gray-400 w-8 text-right">{count}</p>
+                                    <p className="text-xs font-black text-slate-400 w-8 text-right bg-[#0B0F19] rounded-md py-1 border border-white/5">{count}</p>
                                 </div>
                             )
                         })}
@@ -244,97 +263,116 @@ export default function HomeSection({ user, items, setActiveSection, onAddItem }
                 </section>
             )}
 
-            {/* ========== TOP COLORS ========== */}
+            {/* ========== PREMIUM TOP COLORS ========== */}
             {topColors.length > 0 && (
-                <section className="px-4 pt-6 fade-up fade-up-d3">
-                    <h3 className="text-base font-bold tracking-tight mb-3">Your Color Palette</h3>
-                    <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                <section className="px-5 pt-8 fade-up fade-up-d3">
+                    <h3 className="text-[17px] font-extrabold tracking-tight text-white mb-4">Color Palette</h3>
+                    <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2 px-1 -mx-1">
                         {topColors.map(([color, count]) => (
                             <div
                                 key={color}
-                                className="card-glow flex flex-col items-center gap-2 shrink-0 bg-white rounded-2xl p-3 px-5 border border-gray-100 shadow-sm"
+                                className="group flex flex-col items-center gap-2.5 shrink-0 bg-[#131B2F] rounded-2xl p-4 px-5 border border-white/5 shadow-[0_8px_20px_rgb(0,0,0,0.3)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.6)] hover:bg-[#1A233A] hover:border-white/10 hover:-translate-y-1 transition-all cursor-pointer min-w-[90px]"
                             >
                                 <div
-                                    className="w-8 h-8 rounded-full border-2 border-white shadow-md"
+                                    className="w-10 h-10 rounded-full shadow-[inset_0_2px_4px_rgba(255,255,255,0.1),0_4px_15px_rgba(0,0,0,0.5)] ring-2 ring-white/10 group-hover:ring-white/30 transition-all"
                                     style={{ backgroundColor: getColorHex(color) }}
                                 />
-                                <p className="text-[11px] font-bold capitalize">{color}</p>
-                                <p className="text-[10px] text-gray-400 font-medium">{count} items</p>
+                                <div className="text-center">
+                                    <p className="text-[12px] font-extrabold text-white capitalize">{color}</p>
+                                    <p className="text-[10px] text-slate-400 font-semibold mt-0.5">{count} pcs</p>
+                                </div>
                             </div>
                         ))}
                     </div>
                 </section>
             )}
 
-            {/* ========== FAVOURITE SHOWCASE ========== */}
+            {/* ========== PREMIUM FAVOURITE SHOWCASE ========== */}
             {favouriteItems.length > 0 && (
-                <section className="px-4 pt-6">
-                    <div className="flex items-center justify-between mb-3">
+                <section className="px-5 pt-8">
+                    <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
-                            <span className="material-symbols-outlined text-red-400 text-lg fill-icon">favorite</span>
-                            <h3 className="text-base font-bold tracking-tight">Your Favourites</h3>
+                            <div className="bg-pink-500/10 p-1.5 rounded-lg border border-pink-500/20">
+                                <span className="material-symbols-outlined text-pink-400 text-[18px] fill-icon drop-shadow-[0_0_8px_rgba(236,72,153,0.5)]">favorite</span>
+                            </div>
+                            <h3 className="text-[17px] font-extrabold tracking-tight text-white">Your Favourites</h3>
                         </div>
-                        <button onClick={() => setActiveSection('wardrobe')} className="text-primary text-xs font-bold">
-                            See All →
+                        <button onClick={() => setActiveSection('wardrobe')} className="flex items-center gap-1 text-pink-400 text-xs font-bold hover:text-pink-300 transition-colors">
+                            See All
                         </button>
                     </div>
-                    <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                    <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2 px-1 -mx-1">
                         {favouriteItems.map((item) => (
-                            <div key={item.id} className="min-w-[120px] flex flex-col gap-2 shrink-0">
-                                <div className="h-[150px] w-full rounded-2xl bg-white overflow-hidden border border-gray-100 shadow-sm relative group">
+                            <div key={item.id} className="min-w-[130px] flex flex-col gap-2 shrink-0 group">
+                                <div className="h-[160px] w-full rounded-[1.25rem] bg-[#131B2F] overflow-hidden border border-white/5 shadow-[0_8px_20px_rgb(0,0,0,0.3)] relative">
                                     {item.signedUrl ? (
-                                        <img className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" src={item.signedUrl} alt={item.subcategory || 'item'} />
+                                        <img className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" src={item.signedUrl} alt={item.subcategory || 'item'} />
                                     ) : (
-                                        <div className="h-full w-full flex items-center justify-center bg-gray-100">
-                                            <span className="material-symbols-outlined text-gray-300 text-4xl">image</span>
+                                        <div className="h-full w-full flex items-center justify-center bg-[#0B0F19]">
+                                            <span className="material-symbols-outlined text-white/10 text-4xl">checkroom</span>
                                         </div>
                                     )}
-                                    <div className="absolute top-2 right-2">
-                                        <span className="material-symbols-outlined text-red-400 text-lg fill-icon drop-shadow-md">favorite</span>
+                                    <div className="absolute top-2.5 right-2.5 bg-black/40 backdrop-blur-md p-1.5 rounded-full shadow-sm border border-white/10">
+                                        <span className="material-symbols-outlined text-pink-500 text-[16px] fill-icon drop-shadow-[0_0_8px_rgba(236,72,153,0.8)]">favorite</span>
                                     </div>
+                                    {/* Gradient overlay inside image bottom */}
+                                    <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 to-transparent pointer-events-none" />
                                 </div>
-                                <p className="text-xs font-semibold truncate capitalize px-1">{item.subcategory || item.category || item.type || 'Item'}</p>
+                                <p className="text-[13px] font-bold text-white truncate capitalize px-1">{item.subcategory || item.category || item.type || 'Item'}</p>
                             </div>
                         ))}
                     </div>
                 </section>
             )}
 
-            {/* ========== EXPLORE MORE ========== */}
-            <section className="px-4 pt-6 pb-2">
-                <div className="grid grid-cols-2 gap-3">
+            {/* ========== PREMIUM EXPLORE MORE ========== */}
+            <section className="px-5 pt-8 pb-8">
+                <div className="grid grid-cols-2 gap-4">
                     <button
                         onClick={() => setActiveSection('saved')}
-                        className="card-glow flex flex-col items-center gap-2 rounded-2xl bg-white p-5 border border-gray-100 shadow-sm active:scale-95 transition-transform"
+                        className="group relative flex flex-col items-center justify-center gap-2 rounded-[1.5rem] bg-indigo-900/40 p-6 border border-indigo-500/20 overflow-hidden active:scale-95 transition-all hover:bg-indigo-900/60 hover:border-indigo-400/30"
                     >
-                        <span className="material-symbols-outlined text-indigo-500 text-2xl">bookmark</span>
-                        <p className="text-xs font-bold">Saved Outfits</p>
-                        <p className="text-[10px] text-gray-400">{savedCount} sets</p>
+                        <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(99,102,241,0.1)_50%,transparent_75%)] bg-[length:250%_250%] opacity-0 group-hover:opacity-100 transition-opacity" />
+                        <span className="material-symbols-outlined text-indigo-400 text-[32px] group-hover:scale-110 group-hover:drop-shadow-[0_0_10px_rgba(129,140,248,0.5)] transition-all">bookmark</span>
+                        <div className="text-center mt-1">
+                            <p className="text-sm font-extrabold text-white">Saved Outfits</p>
+                            <p className="text-[11px] text-indigo-300/70 font-semibold mt-0.5">{savedCount} curated sets</p>
+                        </div>
                     </button>
                     <button
                         onClick={() => setActiveSection('saved')}
-                        className="card-glow flex flex-col items-center gap-2 rounded-2xl bg-white p-5 border border-gray-100 shadow-sm active:scale-95 transition-transform"
+                        className="group relative flex flex-col items-center justify-center gap-2 rounded-[1.5rem] bg-emerald-900/40 p-6 border border-emerald-500/20 overflow-hidden active:scale-95 transition-all hover:bg-emerald-900/60 hover:border-emerald-400/30"
                     >
-                        <span className="material-symbols-outlined text-emerald-500 text-2xl">history</span>
-                        <p className="text-xs font-bold">Outfit History</p>
-                        <p className="text-[10px] text-gray-400">{wornCount} worn</p>
+                        <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(16,185,129,0.1)_50%,transparent_75%)] bg-[length:250%_250%] opacity-0 group-hover:opacity-100 transition-opacity" />
+                        <span className="material-symbols-outlined text-emerald-400 text-[32px] group-hover:scale-110 group-hover:drop-shadow-[0_0_10px_rgba(52,211,153,0.5)] transition-all">history</span>
+                        <div className="text-center mt-1">
+                            <p className="text-sm font-extrabold text-white">Outfit History</p>
+                            <p className="text-[11px] text-emerald-300/70 font-semibold mt-0.5">{wornCount} worn recently</p>
+                        </div>
                     </button>
                 </div>
             </section>
 
-            {/* ========== EMPTY STATE ========== */}
+            {/* ========== PREMIUM EMPTY STATE ========== */}
             {items.length === 0 && (
-                <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-                    <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center mb-6 float-anim">
-                        <span className="material-symbols-outlined text-white text-4xl">checkroom</span>
+                <div className="flex flex-col items-center justify-center px-6 py-16 text-center mt-4">
+                    <div className="relative w-24 h-24 mb-6">
+                        <div className="absolute inset-0 bg-blue-500/20 rounded-full blur-xl animate-pulse" />
+                        <div className="relative flex w-full h-full rounded-[2rem] bg-gradient-to-br from-blue-500 to-indigo-600 items-center justify-center shadow-[0_10px_30px_rgba(59,130,246,0.3)] float-anim rotate-3">
+                            <span className="material-symbols-outlined text-white text-[40px]">checkroom</span>
+                        </div>
                     </div>
-                    <h3 className="text-xl font-bold text-gray-700 mb-2">Your wardrobe awaits</h3>
-                    <p className="text-gray-400 text-sm mb-6 max-w-[260px]">Add your first clothing item and let AI transform how you dress.</p>
+                    <h3 className="text-2xl font-black text-white mb-2">Blank Canvas</h3>
+                    <p className="text-slate-400 text-sm mb-8 max-w-[280px] leading-relaxed">
+                        Add your first clothing piece and let our AI transform how you organize and style your everyday look.
+                    </p>
                     <button
                         onClick={onAddItem}
-                        className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-8 py-3.5 rounded-2xl font-bold shadow-lg shadow-blue-500/30 active:scale-95 transition-transform"
+                        className="group relative flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-8 py-4 rounded-xl font-bold hover:from-blue-500 hover:to-indigo-500 active:scale-[0.98] transition-all w-[240px] overflow-hidden shadow-[0_10px_30px_rgba(59,130,246,0.3)]"
                     >
-                        Add Your First Item
+                        <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.2)_50%,transparent_75%)] bg-[length:250%_250%] animate-shimmer" />
+                        <span className="relative z-10 text-sm">Add First Item</span>
+                        <span className="material-symbols-outlined relative z-10 text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
                     </button>
                 </div>
             )}

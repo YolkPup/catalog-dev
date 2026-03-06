@@ -64,8 +64,8 @@ No extra text.
 The JSON must EXACTLY match this schema:
 
 {
-  "type": "top | bottom | shoes | outerwear | dress | accessory",
-  "subcategory": "specific item name like 'crew-neck t-shirt', 'slim-fit jeans', 'leather Chelsea boots'",
+  "type": "top | bottom | sweaters | shoes | dress | accessory",
+  "subcategory": "specific item name like 'crew-neck t-shirt', 'slim-fit jeans', 'leather Chelsea boots', 'pullover hoodie', 'cable-knit sweater'",
   "style": "casual | formal | business | professional | sporty | athletic | party | ethnic | bohemian | vintage | streetwear | minimalist",
   "color": "primary visible color - be specific: navy blue, burgundy, olive green, charcoal grey, ivory white, camel",
   "season": "summer | winter | spring | autumn | all-season | transitional",
@@ -86,6 +86,14 @@ OCCASION RULES - USE EXACT NAMES:
 - Cocktail dresses, suits → "Formal Event,Party"
 - An item can have MULTIPLE occasions, separated by commas
 - Use ONLY these names: Work, Casual, Date Night, Formal Event, Gym/Active, Party, Vacation, Interview
+
+TYPE RULES:
+- Hoodies, sweaters, cardigans, pullovers, sweatshirts, knit tops → type "sweaters"
+- Regular shirts, t-shirts, blouses, polos, tank tops → type "top"
+- Jeans, trousers, shorts, skirts, pants → type "bottom"
+- Sneakers, boots, sandals, heels → type "shoes"
+- Formal dresses, gowns, jumpsuits → type "dress"
+- Watches, bags, belts, scarves, jewelry, hats → type "accessory"
 
 Be as specific as possible in subcategory.
 Consider the overall look and details to determine the most appropriate tags.
