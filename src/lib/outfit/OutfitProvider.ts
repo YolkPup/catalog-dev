@@ -17,6 +17,7 @@ export interface OutfitItem {
 export interface Outfit {
   top: OutfitItem | null
   bottom: OutfitItem | null
+  dress: OutfitItem | null
   shoes: OutfitItem | null
   outerwear: OutfitItem | null
   reasoning: string

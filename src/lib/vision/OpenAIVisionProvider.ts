@@ -36,7 +36,7 @@ Return STRICT JSON with these exact fields:
   "type": "top | bottom | sweaters | shoes | dress | accessory",
   "subcategory": "specific item name like 'crew-neck t-shirt', 'slim-fit jeans', 'leather Chelsea boots', 'pullover hoodie', 'cable-knit sweater', 'wool blazer', 'silk midi skirt'",
   "style": "casual | formal | business | professional | sporty | athletic | party | ethnic | bohemian | vintage | streetwear | minimalist",
-  "color": "primary visible color - be specific: navy blue, burgundy, olive green, charcoal grey, ivory white, camel, etc.",
+  "color": "the ACTUAL dominant color of the clothing fabric - see COLOR RULES below",
   "season": "summer | winter | spring | autumn | all-season | transitional",
   "pattern": "solid | striped | plaid | floral | geometric | abstract | paisley | polka-dot | camouflage | tie-dye | embroidered | textured",
   "gender": "male | female | unisex | gender-neutral",
@@ -48,11 +48,27 @@ Return STRICT JSON with these exact fields:
   "details": "distressed | washed | faded | printed | embroidered | sequined | beaded | patched | ripped | acid-wash | stone-wash | pleated | ruffled | layered | asymmetrical"
 }
 
+COLOR RULES - CRITICALLY IMPORTANT:
+- Look at the ACTUAL pixels of the main fabric. Do NOT guess or default to "navy blue".
+- CAREFULLY distinguish between these commonly confused colors:
+  * Dark green / emerald / forest green / hunter green / bottle green (GREEN tones)
+  * Navy blue / royal blue / cobalt / steel blue (BLUE tones)
+  * Black / charcoal / dark grey (NEUTRAL dark tones)
+  * Maroon / burgundy / wine / dark red (RED tones)
+  * Dark brown / chocolate / espresso (BROWN tones)
+  * Dark purple / plum / eggplant (PURPLE tones)
+- If the garment has warm undertones or yellowish-green hues, it is GREEN not blue.
+- If the garment is truly dark and hard to distinguish, say "black" rather than "navy blue".
+- Multi-colored items: use the color that covers the LARGEST area of the clothing.
+- Be specific: "emerald green", "forest green", "olive green", "dark red", "maroon", etc.
+- DO NOT default to "navy blue" — only say navy blue if the fabric is genuinely a dark blue.
+
 OCCASION RULES - USE EXACT NAMES:
 - Gym clothes, athletic wear, sporty items → "Gym/Active"
 - Dress shirts, blazers, trousers → "Work,Interview"
 - T-shirts, jeans, casual wear → "Casual"
 - Cocktail dresses, suits → "Formal Event,Party"
+- Sarees, lehengas, ethnic wear → "Formal Event,Party,Date Night"
 - An item can have MULTIPLE occasions, separated by commas
 - Use ONLY these names: Work, Casual, Date Night, Formal Event, Gym/Active, Party, Vacation, Interview
 
@@ -61,7 +77,7 @@ TYPE RULES:
 - Regular shirts, t-shirts, blouses, polos, tank tops → type "top"
 - Jeans, trousers, shorts, skirts, pants → type "bottom"
 - Sneakers, boots, sandals, heels → type "shoes"
-- Formal dresses, gowns, jumpsuits → type "dress"
+- Formal dresses, gowns, jumpsuits, sarees, lehengas, kurtis → type "dress"
 - Watches, bags, belts, scarves, jewelry, hats → type "accessory"
 
 Be as specific as possible in subcategory. For example, instead of "shirt" say "oxford button-down shirt".

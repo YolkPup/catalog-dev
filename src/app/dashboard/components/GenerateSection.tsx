@@ -54,8 +54,8 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const handleWear = async (o: any, index: number) => {
     setActionLoading(prev => ({ ...prev, [index]: true }))
     try {
-      const topId = o.top?.id
-      const bottomId = o.bottom?.id
+      const topId = o.dress ? o.dress.id : o.top?.id
+      const bottomId = o.dress ? null : o.bottom?.id
       if (topId) {
         await supabase.from('clothing_items').update({ last_worn: new Date().toISOString() }).eq('id', topId)
       }
@@ -86,8 +86,8 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
       const { error } = await supabase.from('saved_outfits').insert({
         user_id: user.id,
         occasion,
-        top_id: o.top?.id,
-        bottom_id: o.bottom?.id,
+        top_id: o.dress ? o.dress.id : o.top?.id,
+        bottom_id: o.dress ? null : o.bottom?.id,
         shoes_id: o.shoes?.id || null,
         outerwear_id: o.outerwear?.id || null,
         reasoning: o.reasoning || '',
@@ -111,27 +111,27 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   // ========== RESULTS VIEW ==========
   if (showResults) {
     return (
-      <div className="flex flex-col pb-4 min-h-screen bg-[#0B0F19] text-slate-200">
+      <div className="flex flex-col pb-4 min-h-screen bg-slate-50 dark:bg-[#0B0F19] text-slate-800 dark:text-slate-200">
         {/* Premium header with gradient */}
         <header className="relative overflow-hidden">
           <div className={`bg-gradient-to-br ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} px-5 pt-5 pb-8`}>
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.15),transparent_60%)]" />
             <div className="relative z-10">
               <button onClick={() => { setShowResults(false); setOutfits([]); setOccasion('') }}
-                className="flex size-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-md text-white mb-4 hover:bg-white/25 transition-all">
+                className="flex size-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-md text-slate-900 dark:text-white mb-4 hover:bg-white/25 transition-all">
                 <span className="material-symbols-outlined">arrow_back</span>
               </button>
               <div className="flex items-center gap-3">
-                <span className="material-symbols-outlined text-4xl text-white/90">{OCCASIONS[occasion]?.icon}</span>
+                <span className="material-symbols-outlined text-4xl text-slate-900 dark:text-white/90">{OCCASIONS[occasion]?.icon}</span>
                 <div>
-                  <p className="text-white/60 text-xs font-bold uppercase tracking-widest">Your Outfits</p>
-                  <h2 className="text-2xl font-extrabold text-white tracking-tight">{occasion}</h2>
+                  <p className="text-slate-900 dark:text-white/60 text-xs font-bold uppercase tracking-widest">Your Outfits</p>
+                  <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">{occasion}</h2>
                 </div>
               </div>
             </div>
           </div>
           {/* Curved bottom edge */}
-          <div className="h-5 bg-[#0B0F19] -mt-5 rounded-t-3xl relative z-10" />
+          <div className="h-5 bg-slate-50 dark:bg-[#0B0F19] -mt-5 rounded-t-3xl relative z-10" />
         </header>
 
         {loading && (
@@ -142,17 +142,17 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
               </div>
               <div className="absolute inset-0 rounded-full border-2 border-blue-500/20 animate-ping" />
             </div>
-            <p className="text-slate-300 text-sm font-medium mt-6">AI is styling your outfit...</p>
+            <p className="text-slate-700 dark:text-slate-300 text-sm font-medium mt-6">AI is styling your outfit...</p>
             <p className="text-slate-500 text-xs mt-1">Analyzing your wardrobe</p>
           </div>
         )}
 
         {!loading && emptyMessage && (
-          <div className="flex flex-col items-center justify-center m-5 p-8 rounded-[1.5rem] bg-[#131B2F] border border-white/5 text-center shadow-[0_8px_30px_rgb(0,0,0,0.5)]">
-            <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 border border-white/5">
-              <span className="material-symbols-outlined text-3xl text-slate-400">sentiment_neutral</span>
+          <div className="flex flex-col items-center justify-center m-5 p-8 rounded-[1.5rem] bg-white dark:bg-[#131B2F] border border-slate-200 dark:border-white/5 text-center shadow-[0_8px_30px_rgb(0,0,0,0.5)]">
+            <div className="w-16 h-16 rounded-full bg-slate-100 dark:bg-white/5 flex items-center justify-center mb-4 border border-slate-200 dark:border-white/5">
+              <span className="material-symbols-outlined text-3xl text-slate-600 dark:text-slate-400">sentiment_neutral</span>
             </div>
-            <p className="text-slate-300 text-sm font-medium">{emptyMessage}</p>
+            <p className="text-slate-700 dark:text-slate-300 text-sm font-medium">{emptyMessage}</p>
             <button onClick={() => { setShowResults(false); setOccasion('') }}
               className="mt-4 text-blue-400 text-sm font-bold hover:text-blue-300 transition-colors">Try another occasion</button>
           </div>
@@ -161,7 +161,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
         {!loading && outfits.length > 0 && (
           <div className="space-y-6 px-5 mt-2">
             {outfits.map((o, index) => (
-              <div key={index} className="bg-[#131B2F] rounded-[1.5rem] border border-white/5 overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.5)] hover:border-white/10 transition-colors fade-up"
+              <div key={index} className="bg-white dark:bg-[#131B2F] rounded-[1.5rem] border border-slate-200 dark:border-white/5 overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.5)] hover:border-slate-300 dark:border-white/10 transition-colors fade-up"
                 style={{ animationDelay: `${index * 150}ms` }}>
 
                 {/* Outfit Header with colored accent */}
@@ -170,29 +170,35 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                   <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center gap-2">
                       <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} flex items-center justify-center`}>
-                        <span className="text-white text-sm font-black">{index + 1}</span>
+                        <span className="text-slate-900 dark:text-white text-sm font-black">{index + 1}</span>
                       </div>
                       <div>
-                        <p className="text-[10px] text-slate-400 font-extrabold uppercase tracking-widest">Look #{index + 1}</p>
-                        <h3 className="text-[17px] font-black text-white tracking-tight">Outfit {index + 1}</h3>
+                        <p className="text-[10px] text-slate-600 dark:text-slate-400 font-extrabold uppercase tracking-widest">Look #{index + 1}</p>
+                        <h3 className="text-[17px] font-black text-slate-900 dark:text-white tracking-tight">Outfit {index + 1}</h3>
                       </div>
                     </div>
-                    <span className={`text-[10px] font-bold text-white px-2.5 py-1 rounded-full bg-gradient-to-r ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} shadow-[0_0_10px_rgba(255,255,255,0.1)]`}>{occasion}</span>
+                    <span className={`text-[10px] font-bold text-slate-900 dark:text-white px-2.5 py-1 rounded-full bg-gradient-to-r ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} shadow-[0_0_10px_rgba(255,255,255,0.1)]`}>{occasion}</span>
                   </div>
                 </div>
 
                 {/* Items as horizontal cards */}
                 <div className="px-5 pb-5">
                   <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2 px-1 -mx-1">
-                    {[
-                      { label: 'Top', item: o.top, icon: 'shirt' },
-                      { label: 'Bottom', item: o.bottom, icon: 'straighten' },
-                      { label: 'Shoes', item: o.shoes, icon: 'steps' },
-                    ].filter(x => x.item).map((x) => {
+                    {(o.dress
+                      ? [
+                        { label: 'Dress', item: o.dress, icon: 'checkroom' },
+                        { label: 'Shoes', item: o.shoes, icon: 'steps' },
+                      ]
+                      : [
+                        { label: 'Top', item: o.top, icon: 'shirt' },
+                        { label: 'Bottom', item: o.bottom, icon: 'straighten' },
+                        { label: 'Shoes', item: o.shoes, icon: 'steps' },
+                      ]
+                    ).filter(x => x.item).map((x) => {
                       const full = items.find(i => i.id === x.item.id)
                       return (
-                        <div key={x.label} className="group shrink-0 w-[140px] rounded-[1.25rem] bg-[#1A233A] border border-white/5 overflow-hidden shadow-[0_4px_15px_rgba(0,0,0,0.3)] hover:border-white/20 transition-all">
-                          <div className="w-full h-[120px] bg-[#0B0F19] overflow-hidden relative">
+                        <div key={x.label} className="group shrink-0 w-[140px] rounded-[1.25rem] bg-slate-50 dark:bg-[#1A233A] border border-slate-200 dark:border-white/5 overflow-hidden shadow-[0_4px_15px_rgba(0,0,0,0.3)] hover:border-slate-400 dark:border-white/20 transition-all">
+                          <div className="w-full h-[120px] bg-slate-50 dark:bg-[#0B0F19] overflow-hidden relative">
                             {full?.signedUrl ? (
                               <img src={full.signedUrl} alt={x.label} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
                             ) : (
@@ -202,9 +208,9 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                             )}
                             <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
                           </div>
-                          <div className="p-3 bg-[#1A233A]">
-                            <p className="text-[10px] text-slate-400 font-black uppercase tracking-wider">{x.label}</p>
-                            <p className="text-[13px] font-bold text-white capitalize truncate leading-tight mt-0.5">{x.item.subcategory || x.label}</p>
+                          <div className="p-3 bg-slate-50 dark:bg-[#1A233A]">
+                            <p className="text-[10px] text-slate-600 dark:text-slate-400 font-black uppercase tracking-wider">{x.label}</p>
+                            <p className="text-[13px] font-bold text-slate-900 dark:text-white capitalize truncate leading-tight mt-0.5">{x.item.subcategory || x.label}</p>
                             <p className="text-[11px] text-slate-500 font-semibold capitalize mt-0.5">{x.item.color}</p>
                           </div>
                         </div>
@@ -220,7 +226,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                       <span className="material-symbols-outlined text-blue-400 text-[18px]">auto_fix_high</span>
                       <p className="text-[11px] font-black text-blue-400 uppercase tracking-wider">Stylist&apos;s Note</p>
                     </div>
-                    <p className="text-[13px] text-slate-300 italic leading-relaxed font-medium">{o.reasoning}</p>
+                    <p className="text-[13px] text-slate-700 dark:text-slate-300 italic leading-relaxed font-medium">{o.reasoning}</p>
                   </div>
                 )}
 
@@ -234,11 +240,11 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                 {/* Action buttons */}
                 <div className="flex gap-3 p-5 pt-0">
                   <button onClick={() => handleWear(o, index)} disabled={actionLoading[index]}
-                    className={`flex-1 py-3.5 rounded-xl text-white text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2 bg-gradient-to-r ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] active:scale-[0.98] transition-all`}>
+                    className={`flex-1 py-3.5 rounded-xl text-slate-900 dark:text-white text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2 bg-gradient-to-r ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] active:scale-[0.98] transition-all`}>
                     {actionLoading[index] ? '...' : <><span className="material-symbols-outlined text-[18px]">checkroom</span> Wear Today</>}
                   </button>
                   <button onClick={() => handleSave(o, index)} disabled={actionLoading[index]}
-                    className="flex-1 py-3.5 rounded-xl bg-[#1A233A] border border-white/10 text-white text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2 hover:bg-white/10 active:scale-[0.98] transition-all">
+                    className="flex-1 py-3.5 rounded-xl bg-slate-50 dark:bg-[#1A233A] border border-slate-300 dark:border-white/10 text-slate-900 dark:text-white text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2 hover:bg-slate-200 dark:bg-white/10 active:scale-[0.98] transition-all">
                     {actionLoading[index] ? '...' : <><span className="material-symbols-outlined text-[18px]">bookmark</span> Save</>}
                   </button>
                 </div>
@@ -252,26 +258,26 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
 
   // ========== OCCASION SELECTION VIEW ==========
   return (
-    <div className="flex flex-col pb-6 min-h-screen bg-[#0B0F19] text-slate-200">
+    <div className="flex flex-col pb-6 min-h-screen bg-slate-50 dark:bg-[#0B0F19] text-slate-800 dark:text-slate-200">
       {/* Premium hero section */}
       <div className="relative overflow-hidden">
-        <div className="bg-gradient-to-br from-[#131B2F] via-[#1A233A] to-[#0B0F19] px-5 pt-6 pb-12 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.5)] border-b border-white/5">
+        <div className="bg-gradient-to-br from-[#131B2F] via-[#1A233A] to-[#0B0F19] px-5 pt-6 pb-12 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.5)] border-b border-slate-200 dark:border-white/5">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(59,130,246,0.1),transparent_60%)]" />
           <div className="absolute inset-0 shimmer-bg opacity-30" />
           <div className="relative z-10">
             <div className="flex items-center gap-3 mb-4">
               <div className="relative w-12 h-12">
                 <div className="absolute inset-0 bg-blue-500/20 rounded-2xl blur-lg animate-pulse" />
-                <div className="relative w-full h-full rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-[0_4px_15px_rgba(59,130,246,0.4)] border border-white/10">
-                  <span className="material-symbols-outlined text-2xl text-white">auto_fix_high</span>
+                <div className="relative w-full h-full rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-[0_4px_15px_rgba(59,130,246,0.4)] border border-slate-300 dark:border-white/10">
+                  <span className="material-symbols-outlined text-2xl text-slate-900 dark:text-white">auto_fix_high</span>
                 </div>
               </div>
               <div>
                 <p className="text-blue-400 text-[10px] font-black uppercase tracking-widest drop-shadow-[0_0_8px_rgba(59,130,246,0.5)]">AI Stylist</p>
-                <h2 className="text-[22px] font-black text-white tracking-tight leading-tight">What&apos;s the occasion?</h2>
+                <h2 className="text-[22px] font-black text-slate-900 dark:text-white tracking-tight leading-tight">What&apos;s the occasion?</h2>
               </div>
             </div>
-            <p className="text-slate-400 text-sm font-medium">Choose your vibe and let AI curate the perfect outfit from your wardrobe.</p>
+            <p className="text-slate-600 dark:text-slate-400 text-sm font-medium">Choose your vibe and let AI curate the perfect outfit from your wardrobe.</p>
           </div>
         </div>
       </div>
@@ -284,11 +290,11 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
             onClick={() => setOccasion(key)}
             className={`relative flex flex-col items-start rounded-[1.5rem] border transition-all text-left overflow-hidden group ${occasion === key
               ? 'border-transparent shadow-[0_8px_30px_rgb(0,0,0,0.6)] scale-[0.98] ring-2 ring-white/20'
-              : 'border-white/5 bg-[#131B2F] hover:bg-[#1A233A] hover:border-white/10 shadow-[0_4px_20px_rgb(0,0,0,0.3)]'
+              : 'border-slate-200 dark:border-white/5 bg-white dark:bg-[#131B2F] hover:bg-slate-50 dark:bg-[#1A233A] hover:border-slate-300 dark:border-white/10 shadow-[0_4px_20px_rgb(0,0,0,0.3)]'
               }`}
           >
             {occasion === key && (
-              <div className="absolute inset-0 bg-[#1A233A] opacity-90 z-0" />
+              <div className="absolute inset-0 bg-slate-50 dark:bg-[#1A233A] opacity-90 z-0" />
             )}
 
             {/* Gradient accent bar */}
@@ -296,15 +302,15 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
 
             <div className="p-4 pt-5 flex-1 flex flex-col justify-end w-full relative z-10">
               {occasion === key && (
-                <div className="absolute top-4 right-3 bg-gradient-to-r from-blue-500 to-indigo-500 text-white rounded-full p-1 shadow-[0_0_10px_rgba(59,130,246,0.5)]">
+                <div className="absolute top-4 right-3 bg-gradient-to-r from-blue-500 to-indigo-500 text-slate-900 dark:text-white rounded-full p-1 shadow-[0_0_10px_rgba(59,130,246,0.5)]">
                   <span className="material-symbols-outlined text-[14px] font-bold">check</span>
                 </div>
               )}
               <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${val.gradient} flex items-center justify-center mb-3 transition-all ${occasion === key ? 'shadow-[0_4px_15px_rgba(0,0,0,0.5)] scale-110' : 'opacity-80 group-hover:opacity-100'}`}>
-                <span className="material-symbols-outlined text-xl text-white font-light">{val.icon}</span>
+                <span className="material-symbols-outlined text-xl text-slate-900 dark:text-white font-light">{val.icon}</span>
               </div>
-              <p className={`text-[15px] font-extrabold transition-colors ${occasion === key ? 'text-white' : 'text-slate-200'}`}>{key}</p>
-              <p className={`text-[11px] mt-0.5 font-medium transition-colors ${occasion === key ? 'text-slate-300' : 'text-slate-400'}`}>{val.desc}</p>
+              <p className={`text-[15px] font-extrabold transition-colors ${occasion === key ? 'text-slate-900 dark:text-white' : 'text-slate-800 dark:text-slate-200'}`}>{key}</p>
+              <p className={`text-[11px] mt-0.5 font-medium transition-colors ${occasion === key ? 'text-slate-700 dark:text-slate-300' : 'text-slate-600 dark:text-slate-400'}`}>{val.desc}</p>
             </div>
           </button>
         ))}
@@ -315,7 +321,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
         <button
           onClick={handleGenerate}
           disabled={loading || !occasion}
-          className={`w-full text-white font-black py-4 rounded-2xl shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2 text-lg group relative overflow-hidden ${occasion ? `bg-gradient-to-r ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} hover:shadow-[0_10px_30px_rgba(0,0,0,0.4)] active:scale-[0.98]` : 'bg-[#1A233A] text-slate-500'}`}
+          className={`w-full text-slate-900 dark:text-white font-black py-4 rounded-2xl shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2 text-lg group relative overflow-hidden ${occasion ? `bg-gradient-to-r ${OCCASIONS[occasion]?.gradient || 'from-blue-500 to-indigo-600'} hover:shadow-[0_10px_30px_rgba(0,0,0,0.4)] active:scale-[0.98]` : 'bg-slate-50 dark:bg-[#1A233A] text-slate-500'}`}
         >
           {occasion && <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.2)_50%,transparent_75%)] bg-[length:250%_250%] animate-shimmer" />}
           {loading ? (

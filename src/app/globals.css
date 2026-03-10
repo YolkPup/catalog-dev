@@ -1,12 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f6f8;
-  --foreground: #1a1a1a;
+  --background: #f8fafc; /* slate-50 */
+  --foreground: #0f172a; /* slate-900 */
   --primary: #144bb8;
   --primary-light: rgba(20, 75, 184, 0.1);
   --accent-blush: #fdf2f2;
   --accent-rose: #f87171;
+}
+
+.dark {
+  --background: #0B0F19; /* Original dark base */
+  --foreground: #f8fafc; /* slate-50 */
 }
 
 @theme inline {

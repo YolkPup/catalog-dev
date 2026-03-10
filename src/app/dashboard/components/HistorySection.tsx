@@ -263,7 +263,7 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
 
       {/* Custom Confirmation Modal */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-white/90 dark:bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-2xl shadow-xl max-w-sm mx-4">
             <h3 className="text-lg font-bold text-[#1a1a1a] mb-4">Remove from History?</h3>
             <p className="text-gray-500 mb-6">

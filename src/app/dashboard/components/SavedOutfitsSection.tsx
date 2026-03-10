@@ -44,9 +44,10 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
 
   const resolveOutfitItems = (outfit: any, currentItems: any[]) => {
     const outfitItems = []
+    const isDressOutfit = outfit.top_id && !outfit.bottom_id
     if (outfit.top_id) {
       const topItem = currentItems.find(i => i.id === outfit.top_id)
-      if (topItem) outfitItems.push({ ...topItem, type: 'top' })
+      if (topItem) outfitItems.push({ ...topItem, type: isDressOutfit ? 'dress' : 'top' })
     }
     if (outfit.bottom_id) {
       const bottomItem = currentItems.find(i => i.id === outfit.bottom_id)
@@ -168,9 +169,9 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 bg-[#0B0F19] min-h-screen">
+      <div className="flex flex-col items-center justify-center py-20 bg-slate-50 dark:bg-[#0B0F19] min-h-screen">
         <span className="material-symbols-outlined text-4xl text-blue-400 animate-pulse mb-3 drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]">bookmark</span>
-        <p className="text-slate-400 text-sm font-medium">Loading collections...</p>
+        <p className="text-slate-600 dark:text-slate-400 text-sm font-medium">Loading collections...</p>
       </div>
     )
   }
@@ -178,12 +179,12 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
   const currentList = activeTab === 'saved' ? savedOutfits : history
 
   return (
-    <div className="flex flex-col pb-6 min-h-screen bg-[#0B0F19] text-slate-200">
+    <div className="flex flex-col pb-6 min-h-screen bg-slate-50 dark:bg-[#0B0F19] text-slate-800 dark:text-slate-200">
       {/* Header */}
-      <header className="sticky top-0 z-20 bg-[#131B2F]/80 backdrop-blur-xl border-b border-white/5 shadow-sm transition-all">
+      <header className="sticky top-0 z-20 bg-white dark:bg-[#131B2F]/80 backdrop-blur-xl border-b border-slate-200 dark:border-white/5 shadow-sm transition-all">
         <div className="flex items-center justify-between px-5 py-4">
-          <h1 className="text-[22px] font-black tracking-tight text-white drop-shadow-sm">Collections</h1>
-          <span className="text-[13px] text-slate-400 font-bold uppercase tracking-wide">{currentList.length} outfits</span>
+          <h1 className="text-[22px] font-black tracking-tight text-slate-900 dark:text-white drop-shadow-sm">Collections</h1>
+          <span className="text-[13px] text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wide">{currentList.length} outfits</span>
         </div>
         {/* Tabs */}
         <div className="flex px-5 gap-1 mt-1">
@@ -191,7 +192,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
             onClick={() => setActiveTab('saved')}
             className={`flex-1 pb-3 text-[15px] font-extrabold text-center border-b-[3px] transition-all ${activeTab === 'saved'
               ? 'border-blue-500 text-blue-400 drop-shadow-[0_0_8px_rgba(59,130,246,0.3)]'
-              : 'border-transparent text-slate-500 hover:text-slate-300'
+              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-300'
               }`}
           >
             Saved Outfits
@@ -200,7 +201,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
             onClick={() => setActiveTab('history')}
             className={`flex-1 pb-3 text-[15px] font-extrabold text-center border-b-[3px] transition-all ${activeTab === 'history'
               ? 'border-blue-500 text-blue-400 drop-shadow-[0_0_8px_rgba(59,130,246,0.3)]'
-              : 'border-transparent text-slate-500 hover:text-slate-300'
+              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-300'
               }`}
           >
             Outfit History
@@ -213,16 +214,16 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
         <div className="flex flex-col items-center justify-center px-6 py-20 text-center fade-in">
           <div className="relative w-24 h-24 mb-6">
             <div className={`absolute inset-0 rounded-full blur-xl animate-pulse ${activeTab === 'saved' ? 'bg-indigo-500/20' : 'bg-emerald-500/20'}`} />
-            <div className={`relative flex w-full h-full rounded-[2rem] items-center justify-center shadow-[0_8px_20px_rgba(0,0,0,0.4)] border border-white/5 ${activeTab === 'saved' ? 'bg-gradient-to-br from-indigo-500/20 to-indigo-900/40 text-indigo-400' : 'bg-gradient-to-br from-emerald-500/20 to-emerald-900/40 text-emerald-400'}`}>
+            <div className={`relative flex w-full h-full rounded-[2rem] items-center justify-center shadow-[0_8px_20px_rgba(0,0,0,0.4)] border border-slate-200 dark:border-white/5 ${activeTab === 'saved' ? 'bg-gradient-to-br from-indigo-500/20 to-indigo-900/40 text-indigo-400' : 'bg-gradient-to-br from-emerald-500/20 to-emerald-900/40 text-emerald-400'}`}>
               <span className="material-symbols-outlined text-[40px]">
                 {activeTab === 'saved' ? 'bookmark_border' : 'history'}
               </span>
             </div>
           </div>
-          <h3 className="text-[20px] font-black text-white mb-2 leading-tight">
+          <h3 className="text-[20px] font-black text-slate-900 dark:text-white mb-2 leading-tight">
             {activeTab === 'saved' ? 'No saved outfits yet' : 'No outfit history yet'}
           </h3>
-          <p className="text-slate-400 text-sm font-medium max-w-[260px]">
+          <p className="text-slate-600 dark:text-slate-400 text-sm font-medium max-w-[260px]">
             {activeTab === 'saved'
               ? 'Generate outfits and save your favorites here!'
               : 'Wear some outfits to see them appear here.'}
@@ -233,7 +234,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
           {currentList.map((outfit) => (
             <div
               key={outfit.id}
-              className="bg-[#131B2F] rounded-[1.5rem] border border-white/5 overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.5)] fade-up group hover:border-white/10 transition-colors"
+              className="bg-white dark:bg-[#131B2F] rounded-[1.5rem] border border-slate-200 dark:border-white/5 overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.5)] fade-up group hover:border-slate-300 dark:border-white/10 transition-colors"
             >
               {/* Outfit header */}
               <div className="flex items-center justify-between px-5 pt-5 pb-3">
@@ -251,7 +252,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
               <div className="flex gap-4 px-5 py-4 justify-center">
                 {outfit.items?.map((item: any, idx: number) => (
                   <div key={idx} className="flex flex-col items-center gap-2">
-                    <div className="w-[90px] h-[90px] rounded-[1rem] overflow-hidden bg-[#0B0F19] border border-white/5 shadow-[0_4px_10px_rgba(0,0,0,0.3)]">
+                    <div className="w-[90px] h-[90px] rounded-[1rem] overflow-hidden bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-white/5 shadow-[0_4px_10px_rgba(0,0,0,0.3)]">
                       {item.signedUrl ? (
                         <img src={item.signedUrl} alt={item.type} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
                       ) : (
@@ -260,7 +261,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
                         </div>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-400 font-extrabold uppercase tracking-wide">{item.type}</p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400 font-extrabold uppercase tracking-wide">{item.type}</p>
                   </div>
                 ))}
               </div>
@@ -278,7 +279,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
                 )}
                 <button
                   onClick={() => handleDeleteClick(outfit.id, activeTab)}
-                  className="flex-1 py-3.5 rounded-xl bg-[#1A233A] border border-white/10 text-red-400 text-sm font-bold flex items-center justify-center gap-2 hover:bg-black/40 hover:text-red-500 active:scale-[0.98] transition-colors"
+                  className="flex-1 py-3.5 rounded-xl bg-slate-50 dark:bg-[#1A233A] border border-slate-300 dark:border-white/10 text-red-400 text-sm font-bold flex items-center justify-center gap-2 hover:bg-white/90 dark:bg-black/40 hover:text-red-500 active:scale-[0.98] transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px]">delete</span>
                   {activeTab === 'saved' ? 'Delete' : 'Remove'}
@@ -291,15 +292,15 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 fade-in">
-          <div className="bg-[#131B2F] border border-white/10 p-7 rounded-[2rem] shadow-[0_20px_40px_rgba(0,0,0,0.5)] max-w-[320px] w-full mx-6 transform transition-all scale-100">
+        <div className="fixed inset-0 bg-white/95 dark:bg-black/60 backdrop-blur-md flex items-center justify-center z-50 fade-in">
+          <div className="bg-white dark:bg-[#131B2F] border border-slate-300 dark:border-white/10 p-7 rounded-[2rem] shadow-[0_20px_40px_rgba(0,0,0,0.5)] max-w-[320px] w-full mx-6 transform transition-all scale-100">
             <div className="w-14 h-14 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-5 mx-auto shadow-[0_0_20px_rgba(239,68,68,0.2)]">
               <span className="material-symbols-outlined text-red-400 text-[28px]">warning</span>
             </div>
-            <h3 className="text-xl font-black text-white mb-2 text-center leading-tight tracking-tight">
+            <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2 text-center leading-tight tracking-tight">
               {deleteType === 'saved' ? 'Delete Outfit?' : 'Remove from History?'}
             </h3>
-            <p className="text-slate-400 text-sm mb-7 text-center font-medium leading-relaxed">
+            <p className="text-slate-600 dark:text-slate-400 text-sm mb-7 text-center font-medium leading-relaxed">
               This action cannot be undone. Are you sure you want to proceed?
             </p>
             <div className="flex flex-col gap-3">
@@ -311,7 +312,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
               </button>
               <button
                 onClick={() => setDeleteConfirmId(null)}
-                className="w-full py-3.5 rounded-xl bg-[#1A233A] border border-white/10 text-slate-300 text-sm font-bold hover:bg-white/5 hover:text-white transition-colors active:scale-[0.98]"
+                className="w-full py-3.5 rounded-xl bg-slate-50 dark:bg-[#1A233A] border border-slate-300 dark:border-white/10 text-slate-700 dark:text-slate-300 text-sm font-bold hover:bg-slate-100 dark:bg-white/5 hover:text-slate-900 dark:text-white transition-colors active:scale-[0.98]"
               >
                 Cancel
               </button>

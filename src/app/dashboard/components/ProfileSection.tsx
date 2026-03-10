@@ -151,7 +151,7 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
         )}
 
         <button onClick={handleSave} disabled={saving}
-          className="w-full bg-primary hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-primary/25 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+          className="w-full bg-primary hover:bg-blue-700 text-slate-900 dark:text-white font-bold py-4 rounded-2xl shadow-lg shadow-primary/25 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
           {saving ? <span className="pulse-soft">Saving...</span> : <><span className="material-symbols-outlined">save</span> Save Changes</>}
         </button>
       </div>

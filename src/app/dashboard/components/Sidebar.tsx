@@ -45,7 +45,7 @@ export default function TopNav({
               className={`
                 px-5 py-2 rounded-full text-sm font-medium transition-all duration-200
                 ${activeSection === item.value
-                  ? 'bg-[#1a1a1a] text-white'
+                  ? 'bg-[#1a1a1a] text-slate-900 dark:text-white'
                   : 'text-gray-500 hover:text-[#1a1a1a] hover:bg-gray-100'
                 }
               `}
