@@ -1,0 +1,52 @@
+import { NextResponse } from 'next/server'
+import { getRazorpay } from '../../../../lib/razorpay'
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+)
+
+export async function POST(req: Request) {
+    try {
+        const { userId } = await req.json()
+
+        if (!userId) {
+            return NextResponse.json({ error: 'Missing userId' }, { status: 400 })
+        }
+
+        // Get the user's Razorpay subscription ID
+        const { data: sub } = await supabase
+            .from('subscriptions')
+            .select('razorpay_subscription_id')
+            .eq('user_id', userId)
+            .single()
+
+        if (!sub?.razorpay_subscription_id) {
+            return NextResponse.json({ error: 'No active subscription found' }, { status: 404 })
+        }
+
+        // Cancel the subscription at end of current billing cycle
+        await getRazorpay().subscriptions.cancel(sub.razorpay_subscription_id, false)
+
+        // Update Supabase
+        await supabase
+            .from('subscriptions')
+            .update({
+                plan: 'free',
+                status: 'canceled',
+                razorpay_subscription_id: null,
+            })
+            .eq('user_id', userId)
+
+        console.log(`❌ Subscription cancelled by user: ${userId}`)
+
+        return NextResponse.json({ success: true })
+    } catch (error) {
+        console.error('Cancel subscription error:', error)
+        return NextResponse.json(
+            { error: 'Failed to cancel subscription' },
+            { status: 500 }
+        )
+    }
+}

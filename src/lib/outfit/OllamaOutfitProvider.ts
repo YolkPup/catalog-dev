@@ -4,7 +4,7 @@ import { OutfitProvider, Outfit, OutfitItem } from './OutfitProvider'
 // ============================================
 // STYLE MAPPING - OCCASION TO APPROPRIATE STYLES
 // ============================================
-const OCCASION_TO_STYLE: Record<string, string[]> = {
+export const OCCASION_TO_STYLE: Record<string, string[]> = {
   'work': ['formal', 'business', 'professional'],
   'business': ['formal', 'business', 'professional'],
   'office': ['formal', 'business', 'professional'],
@@ -109,7 +109,7 @@ const OCCASION_COMPATIBILITY: Record<string, string[]> = {
 }
 
 // Check if item is appropriate for occasion
-function isItemAllowedForOccasion(item: OutfitItem, occasion: string): { allowed: boolean, reason: string } {
+export function isItemAllowedForOccasion(item: OutfitItem, occasion: string): { allowed: boolean, reason: string } {
   const occasionLower = occasion.toLowerCase()
   const subcategory = (item.subcategory || '').toLowerCase()
   const style = (item.style || '').toLowerCase()
@@ -325,7 +325,7 @@ export class OllamaOutfitProvider implements OutfitProvider {
   // ============================================
   // AI-POWERED OUTFIT GENERATION
   // ============================================
-  private async aiGenerateOutfits(
+  protected async aiGenerateOutfits(
     wardrobe: (OutfitItem & { normalizedType: string })[],
     tops: (OutfitItem & { normalizedType: string })[],
     bottoms: (OutfitItem & { normalizedType: string })[],
@@ -552,7 +552,7 @@ Return ONLY a valid JSON array with exactly 3 outfits (or fewer if not enough it
   // ============================================
   // FALLBACK TYPE DETECTION
   // ============================================
-  private fallbackTypeDetection(
+  protected fallbackTypeDetection(
     wardrobe: OutfitItem[],
     occasion: string,
     occasionDescription: string,
@@ -600,7 +600,7 @@ Return ONLY a valid JSON array with exactly 3 outfits (or fewer if not enough it
   // ============================================
   // ALGORITHMIC MATCHING
   // ============================================
-  private algorithmicMatch(
+  protected algorithmicMatch(
     tops: OutfitItem[],
     bottoms: OutfitItem[],
     shoes: OutfitItem[],

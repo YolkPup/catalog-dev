@@ -406,7 +406,8 @@ export default function OutfitMannequin({
     shoesColor,
     gender = '',
     size = 'large',
-}: OutfitMannequinProps) {
+    avatarPreset = 'Average'
+}: OutfitMannequinProps & { avatarPreset?: string }) {
     const topHex = resolveColor(topColor)
     const bottomHex = resolveColor(bottomColor)
     const shoesHex = resolveColor(shoesColor)
@@ -416,13 +417,24 @@ export default function OutfitMannequin({
         ? 'w-full max-w-[260px] mx-auto'
         : 'w-full max-w-[160px] mx-auto'
 
+    // Simple scale transform to simulate body types
+    let transformStyle = "scale(1)"
+    switch (avatarPreset) {
+        case 'Slim': transformStyle = "scaleX(0.92) scaleY(1.02)"; break;
+        case 'Athletic': transformStyle = "scaleX(1.05) scaleY(1)"; break;
+        case 'Curvy': transformStyle = "scaleX(1.1) scaleY(0.98)"; break;
+        case 'Plus': transformStyle = "scaleX(1.15) scaleY(0.95)"; break;
+    }
+
     return (
-        <div className={`${containerClass} bg-gradient-to-b from-[#f8f6f3] to-[#ece8e3] rounded-2xl p-5 border border-[#e8e4df]`}>
-            {isFemale ? (
-                <FemaleFigure topHex={topHex} bottomHex={bottomHex} shoesHex={shoesHex} />
-            ) : (
-                <MaleFigure topHex={topHex} bottomHex={bottomHex} shoesHex={shoesHex} />
-            )}
+        <div className={`${containerClass} bg-gradient-to-b from-[#f8f6f3] to-[#ece8e3] rounded-2xl p-5 border border-[#e8e4df] overflow-hidden`}>
+            <div style={{ transform: transformStyle, transformOrigin: 'center bottom', transition: 'transform 0.3s ease' }} className="w-full h-full">
+                {isFemale ? (
+                    <FemaleFigure topHex={topHex} bottomHex={bottomHex} shoesHex={shoesHex} />
+                ) : (
+                    <MaleFigure topHex={topHex} bottomHex={bottomHex} shoesHex={shoesHex} />
+                )}
+            </div>
         </div>
     )
 }

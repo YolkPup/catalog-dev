@@ -11,7 +11,20 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: "Catalog — Your AI Wardrobe",
-  description: "Your personal digital closet and AI stylist",
+  description: "Your personal digital closet and AI stylist. Upload, classify, and generate outfits with AI.",
+  keywords: ["AI wardrobe", "outfit generator", "digital closet", "fashion AI", "wardrobe manager"],
+  openGraph: {
+    title: "Catalog — Your AI Wardrobe",
+    description: "AI-powered wardrobe management. Upload clothing, get instant classifications, and generate perfect outfits for any occasion.",
+    type: "website",
+    locale: "en_IN",
+    siteName: "Catalog",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Catalog — Your AI Wardrobe",
+    description: "AI-powered wardrobe management. Generate outfits in seconds.",
+  },
 };
 
 export default function RootLayout({

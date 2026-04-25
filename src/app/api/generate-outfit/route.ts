@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getOutfitProvider, OutfitItem } from '../../../lib/outfit'
+import { rateLimit, getClientIP } from '../../../lib/rateLimit'
+import { checkUsageLimit, incrementUsage } from '../../../lib/subscription'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -8,6 +10,16 @@ const supabase = createClient(
 )
 
 export async function POST(req: Request) {
+  // Rate limit: 5 requests per minute per IP
+  const ip = getClientIP(req)
+  const limiter = rateLimit(`outfit:${ip}`, { maxRequests: 5, windowMs: 60_000 })
+  if (!limiter.success) {
+    return NextResponse.json(
+      { error: 'Too many requests. Please wait a moment.' },
+      { status: 429 }
+    )
+  }
+
   try {
     const { userId, occasion, occasionDescription, lockedItemId } = await req.json()
 
@@ -15,6 +27,19 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: 'Missing userId or occasion' },
         { status: 400 }
+      )
+    }
+
+    // Check subscription usage limit
+    const usage = await checkUsageLimit(userId, 'generations')
+    if (!usage.allowed) {
+      return NextResponse.json(
+        {
+          error: `Outfit generation limit reached (${usage.limit}/month on ${usage.plan} plan). Upgrade for more.`,
+          limitReached: true,
+          plan: usage.plan,
+        },
+        { status: 403 }
       )
     }
 
@@ -89,6 +114,9 @@ export async function POST(req: Request) {
         message: `No items tagged for "${occasion}". Go to Wardrobe → Edit each item and select "${occasion}" in Suitable Occasions.`
       })
     }
+
+    // Increment usage on success
+    await incrementUsage(userId, 'generations')
 
     return NextResponse.json({
       outfits: outfits.slice(0, 3)

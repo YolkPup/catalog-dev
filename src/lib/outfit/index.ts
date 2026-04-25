@@ -1,15 +1,17 @@
 import { OllamaOutfitProvider } from './OllamaOutfitProvider'
 import { OpenAIOutfitProvider } from './OpenAIOutfitProvider'
 
+const isDev = process.env.NODE_ENV === 'development'
+
 export function getOutfitProvider() {
-  console.log("OUTFIT_PROVIDER ENV:", process.env.OUTFIT_PROVIDER)
+  if (isDev) console.log("OUTFIT_PROVIDER ENV:", process.env.OUTFIT_PROVIDER)
 
   if (process.env.OUTFIT_PROVIDER === 'openai') {
-    console.log("USING OPENAI PROVIDER FOR OUTFITS")
+    if (isDev) console.log("USING OPENAI PROVIDER FOR OUTFITS")
     return new OpenAIOutfitProvider()
   }
 
-  console.log("USING OLLAMA PROVIDER FOR OUTFITS")
+  if (isDev) console.log("USING OLLAMA PROVIDER FOR OUTFITS")
   return new OllamaOutfitProvider()
 }
 

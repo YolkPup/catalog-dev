@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { supabase } from '../../../lib/supabase'
+import { compressImage } from '../../../lib/imageCompression'
 
 interface WardrobeSectionProps {
   user: any
@@ -121,8 +122,10 @@ export default function WardrobeSection({
     if (!user) return
     setClassifying(true)
     setAiTags(null)
-    const filePath = `${user.id}/${Date.now()}-${imageFile.name}`
-    const { error: uploadError } = await supabase.storage.from('wardrobe').upload(filePath, imageFile)
+    // Compress image before upload to save storage and bandwidth
+    const compressed = await compressImage(imageFile)
+    const filePath = `${user.id}/${Date.now()}-${compressed.name}`
+    const { error: uploadError } = await supabase.storage.from('wardrobe').upload(filePath, compressed)
     if (uploadError) { alert(uploadError.message); setClassifying(false); return }
     const { data: signedData } = await supabase.storage.from('wardrobe').createSignedUrl(filePath, 3600)
     if (!signedData?.signedUrl) { alert('Failed to get image URL'); setClassifying(false); return }
@@ -130,7 +133,7 @@ export default function WardrobeSection({
     const classifyRes = await fetch('/api/classify-item', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageUrl: signedData.signedUrl }),
+      body: JSON.stringify({ imageUrl: signedData.signedUrl, userId: user.id }),
     })
 
     if (!classifyRes.ok) {
@@ -205,6 +208,11 @@ export default function WardrobeSection({
     const item = deleteConfirmItem
     if (!item) return
     setDeleteConfirmItem(null)
+
+    // Strict Dependent Deletion: Delete outfits using this item
+    await supabase.from('saved_outfits').delete().or(`top_id.eq.${item.id},bottom_id.eq.${item.id},shoes_id.eq.${item.id},outerwear_id.eq.${item.id}`)
+    await supabase.from('worn_outfits').delete().or(`top_id.eq.${item.id},bottom_id.eq.${item.id},shoes_id.eq.${item.id},outerwear_id.eq.${item.id}`)
+
     const { error } = await supabase.from('clothing_items').delete().eq('id', item.id)
     if (error) { alert('Delete failed: ' + error.message); return }
     if (item.image_url) await supabase.storage.from('wardrobe').remove([item.image_url])
@@ -230,6 +238,10 @@ export default function WardrobeSection({
     setDeleteConfirmItem(null)
     const ids = item._ids as string[]
     for (const id of ids) {
+      // Strict Dependent Deletion: Delete outfits using this item
+      await supabase.from('saved_outfits').delete().or(`top_id.eq.${id},bottom_id.eq.${id},shoes_id.eq.${id},outerwear_id.eq.${id}`)
+      await supabase.from('worn_outfits').delete().or(`top_id.eq.${id},bottom_id.eq.${id},shoes_id.eq.${id},outerwear_id.eq.${id}`)
+
       const found = items.find(i => i.id === id)
       await supabase.from('clothing_items').delete().eq('id', id)
       if (found?.image_url) await supabase.storage.from('wardrobe').remove([found.image_url])
@@ -622,7 +634,7 @@ export default function WardrobeSection({
         const CFG: Record<string, { icon: string; bg: string }> = {
           top: { icon: 'dry_cleaning', bg: 'bg-gradient-to-br from-blue-400 to-indigo-500 ring-blue-500/20' },
           bottom: { icon: 'styler', bg: 'bg-gradient-to-br from-purple-400 to-fuchsia-500 ring-purple-500/20' },
-          sweaters: { icon: 'wool', bg: 'bg-gradient-to-br from-teal-400 to-emerald-500 ring-teal-500/20' },
+          sweaters: { icon: 'apparel', bg: 'bg-gradient-to-br from-teal-400 to-emerald-500 ring-teal-500/20' },
           shoes: { icon: 'steps', bg: 'bg-gradient-to-br from-amber-400 to-orange-500 ring-amber-500/20' },
           accessories: { icon: 'watch', bg: 'bg-gradient-to-br from-rose-400 to-pink-500 ring-rose-500/20' },
           dresses: { icon: 'checkroom', bg: 'bg-gradient-to-br from-pink-400 to-rose-500 ring-pink-500/20' },
