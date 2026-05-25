@@ -1,7 +1,18 @@
 import { NextResponse } from 'next/server'
 import { getRazorpay, getRazorpayPlanId } from '../../../../lib/razorpay'
+import { rateLimit, getClientIP } from '../../../../lib/rateLimit'
 
 export async function POST(req: Request) {
+    // Rate limit: 5 requests per minute per IP
+    const ip = getClientIP(req)
+    const limiter = rateLimit(`razorpay-sub:${ip}`, { maxRequests: 5, windowMs: 60_000 })
+    if (!limiter.success) {
+        return NextResponse.json(
+            { error: 'Too many requests. Please wait a moment.' },
+            { status: 429 }
+        )
+    }
+
     try {
         const { planType, userId, email } = await req.json()
 

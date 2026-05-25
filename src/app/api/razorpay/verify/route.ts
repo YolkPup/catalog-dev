@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { verifySignature } from '../../../../lib/razorpay'
 import { createClient } from '@supabase/supabase-js'
+import { rateLimit, getClientIP } from '../../../../lib/rateLimit'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -8,6 +9,16 @@ const supabase = createClient(
 )
 
 export async function POST(req: Request) {
+    // Rate limit: 5 requests per minute per IP
+    const ip = getClientIP(req)
+    const limiter = rateLimit(`razorpay-verify:${ip}`, { maxRequests: 5, windowMs: 60_000 })
+    if (!limiter.success) {
+        return NextResponse.json(
+            { error: 'Too many requests. Please wait a moment.' },
+            { status: 429 }
+        )
+    }
+
     try {
         const {
             razorpay_payment_id,

@@ -86,7 +86,10 @@ Consider the overall look and details to determine the most appropriate tags.
             },
             {
               type: 'image_url',
-              image_url: { url: imageUrl }
+              image_url: {
+                url: imageUrl,
+                detail: 'low'
+              }
             }
           ]
         }
