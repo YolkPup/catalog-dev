@@ -1,212 +1,214 @@
 import Link from 'next/link'
 
+const FEATURES = [
+    {
+        icon: 'photo_camera',
+        title: 'Classify every piece',
+        body: 'Upload once and Catalogg records category, color, season, occasion, and practical styling metadata.',
+    },
+    {
+        icon: 'auto_fix_high',
+        title: 'Generate wearable looks',
+        body: 'Pick an occasion and get outfit combinations from the wardrobe you actually own.',
+    },
+    {
+        icon: 'bookmark',
+        title: 'Build your rotation',
+        body: 'Save looks, track what you wore, and make your closet easier to use every week.',
+    },
+]
+
+const MOCK_ITEMS = [
+    { name: 'Ivory Linen Shirt', type: 'Top', tone: 'bg-[#f3eee7]' },
+    { name: 'Tailored Navy Trouser', type: 'Bottom', tone: 'bg-[#1f2937]' },
+    { name: 'Tan Leather Loafer', type: 'Shoes', tone: 'bg-[#a56c43]' },
+]
+
 export default function LandingPage() {
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-[#0B0F19] text-gray-900 dark:text-white overflow-x-hidden">
-            {/* ========== NAVBAR ========== */}
-            <nav className="fixed top-0 w-full z-50 bg-white/80 dark:bg-[#0B0F19]/80 backdrop-blur-xl border-b border-gray-200 dark:border-white/5">
-                <div className="max-w-6xl mx-auto flex items-center justify-between px-6 py-4">
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20">
+        <div
+            className="isolate min-h-screen overflow-x-hidden bg-[#f7f4ef] text-[#171412]"
+            style={{ colorScheme: 'light' }}
+        >
+            <nav className="fixed top-0 z-50 w-full border-b border-[#e7ddd3]/80 bg-[#fffaf4]/85 backdrop-blur-xl">
+                <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
+                    <Link href="/" className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#14110f] text-[#fffaf4] shadow-sm">
                             <span className="material-symbols-outlined text-[18px]">checkroom</span>
                         </div>
-                        <span className="text-lg font-bold tracking-tight">CATALOG</span>
-                    </div>
-                    <div className="flex items-center gap-3">
+                        <div>
+                            <span className="block text-base font-extrabold tracking-tight">Catalogg</span>
+                            <span className="block text-[10px] font-bold uppercase tracking-[0.22em] text-[#8a7d70]">AI Wardrobe</span>
+                        </div>
+                    </Link>
+                    <div className="flex items-center gap-2">
                         <Link
                             href="/login"
-                            className="px-5 py-2.5 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors"
+                            className="px-4 py-2.5 text-sm font-bold text-[#5f564e] transition-colors hover:text-[#171412]"
                         >
                             Sign In
                         </Link>
                         <Link
                             href="/onboarding-start"
-                            className="px-5 py-2.5 text-sm font-bold text-white bg-primary hover:bg-blue-700 rounded-xl shadow-lg shadow-primary/25 transition-all"
+                            className="bg-[#14110f] text-[#fffaf4] shadow-[0_16px_32px_rgba(20,17,15,0.18)] hover:bg-[#2b241f] rounded-xl px-5 py-2.5 text-sm font-extrabold transition-colors"
                         >
-                            Get Started
+                            Start Free
                         </Link>
                     </div>
                 </div>
             </nav>
 
-            {/* ========== HERO ========== */}
-            <section className="relative pt-32 pb-20 px-6 overflow-hidden">
-                {/* Background effects */}
-                <div className="absolute inset-0 bg-gradient-to-b from-blue-50/50 via-transparent to-transparent dark:from-blue-950/20" />
-                <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[800px] h-[600px] rounded-full bg-gradient-to-br from-blue-500/10 to-indigo-500/10 blur-[100px] pointer-events-none" />
-                <div className="absolute top-40 -right-20 w-72 h-72 rounded-full bg-primary/5 blur-[80px] animate-pulse pointer-events-none" />
-                <div className="absolute top-60 -left-20 w-64 h-64 rounded-full bg-indigo-500/5 blur-[70px] animate-pulse pointer-events-none" style={{ animationDelay: '2s' }} />
+            <main>
+                <section className="relative min-h-[92vh] px-5 pb-10 pt-28">
+                    <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[0.92fr_1.08fr]">
+                        <div className="max-w-2xl">
+                            <div className="border border-[#d9c4a1] bg-[#fffaf4]/80 text-[#7a513b] mb-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold uppercase tracking-[0.18em]">
+                                <span className="material-symbols-outlined text-[16px]">verified</span>
+                                Soft-launch ready wardrobe intelligence
+                            </div>
+                            <h1 className="max-w-3xl text-5xl font-black leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+                                Your closet, finally working like a stylist.
+                            </h1>
+                            <p className="mt-6 max-w-xl text-base font-medium leading-8 text-[#675d54] sm:text-lg">
+                                Catalogg turns your real wardrobe into a searchable, outfit-ready system. Add items, let AI classify them, and get dressed with more confidence.
+                            </p>
+                            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                                <Link
+                                    href="/onboarding-start"
+                                    className="bg-[#14110f] text-[#fffaf4] shadow-[0_16px_32px_rgba(20,17,15,0.18)] hover:bg-[#2b241f] inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-4 text-base font-extrabold transition-colors"
+                                >
+                                    Build my wardrobe
+                                    <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
+                                </Link>
+                                <Link
+                                    href="/login"
+                                    className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#ded3c7] bg-white/70 px-7 py-4 text-base font-extrabold text-[#332b25] transition-colors hover:bg-white"
+                                >
+                                    <span className="material-symbols-outlined text-[20px]">login</span>
+                                    I already have an account
+                                </Link>
+                            </div>
+                            <div className="mt-8 grid max-w-lg grid-cols-3 gap-3 text-center">
+                                {[
+                                    ['AI', 'classification'],
+                                    ['Occasion', 'styling'],
+                                    ['PWA', 'installable'],
+                                ].map(([value, label]) => (
+                                    <div key={label} className="rounded-2xl border border-[#e7ddd3] bg-white/58 px-3 py-4">
+                                        <p className="text-lg font-black">{value}</p>
+                                        <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#8a7d70]">{label}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
 
-                <div className="relative z-10 max-w-4xl mx-auto text-center">
-                    {/* Badge */}
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 dark:bg-primary/20 border border-primary/20 mb-8">
-                        <span className="material-symbols-outlined text-primary text-sm">auto_awesome</span>
-                        <span className="text-xs font-bold text-primary uppercase tracking-widest">AI-Powered Wardrobe</span>
+                        <div className="relative mx-auto w-full max-w-[560px]">
+                            <div className="border border-[#e7ddd3] bg-[#fffaf4]/85 shadow-[0_24px_80px_rgba(53,40,30,0.08)] backdrop-blur-xl rounded-[2rem] p-4 sm:p-5">
+                                <div className="overflow-hidden rounded-[1.5rem] border border-[#e5dbd0] bg-[#fbf7f1]">
+                                    <div className="flex items-center justify-between border-b border-[#e5dbd0] bg-white/70 px-4 py-3">
+                                        <div>
+                                            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#8a7d70]">Today&apos;s edit</p>
+                                            <h2 className="text-lg font-black">Work Dinner</h2>
+                                        </div>
+                                        <span className="rounded-full bg-[#14110f] px-3 py-1.5 text-xs font-extrabold text-[#fffaf4]">Ready</span>
+                                    </div>
+                                    <div className="grid gap-4 p-4 sm:grid-cols-[0.86fr_1fr]">
+                                        <div className="relative min-h-[360px] overflow-hidden rounded-[1.25rem] border border-[#ded3c7] bg-[linear-gradient(180deg,#eee7de_0%,#f9f4ed_60%,#d9cec2_100%)]">
+                                            <div className="absolute left-1/2 top-10 h-20 w-20 -translate-x-1/2 rounded-full border border-[#cdbdac] bg-[#ead8c7]" />
+                                            <div className="absolute left-1/2 top-[7.25rem] h-40 w-28 -translate-x-1/2 rounded-t-[3rem] bg-[#f4eee7] shadow-[inset_0_0_0_1px_rgba(80,60,45,0.08)]" />
+                                            <div className="absolute left-[44%] top-[12rem] h-36 w-8 -rotate-6 rounded-full bg-[#1f2937]" />
+                                            <div className="absolute right-[29%] top-[12rem] h-36 w-8 rotate-6 rounded-full bg-[#1f2937]" />
+                                            <div className="absolute left-1/2 top-[9.1rem] h-32 w-32 -translate-x-1/2 rounded-t-[1.75rem] bg-white shadow-lg" />
+                                            <div className="absolute left-1/2 top-[16.4rem] h-32 w-24 -translate-x-1/2 rounded-b-[1.25rem] bg-[#1f2937]" />
+                                            <div className="absolute bottom-8 left-1/2 h-5 w-40 -translate-x-1/2 rounded-full bg-black/10 blur-sm" />
+                                            <div className="absolute left-4 top-4 rounded-full bg-white/80 px-3 py-1.5 text-xs font-extrabold text-[#332b25] shadow-sm">
+                                                Look 01
+                                            </div>
+                                        </div>
+                                        <div className="flex flex-col justify-between gap-4">
+                                            <div className="space-y-3">
+                                                {MOCK_ITEMS.map((item) => (
+                                                    <div key={item.name} className="flex items-center gap-3 rounded-2xl border border-[#eadfd4] bg-white p-3">
+                                                        <div className={`h-12 w-12 rounded-xl border border-black/5 ${item.tone}`} />
+                                                        <div className="min-w-0">
+                                                            <p className="truncate text-sm font-extrabold">{item.name}</p>
+                                                            <p className="text-xs font-semibold text-[#8a7d70]">{item.type}</p>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <div className="rounded-2xl bg-[#f4ece3] p-4">
+                                                <p className="text-sm font-bold leading-6 text-[#5b5048]">
+                                                    Clean contrast, warm leather, and tailored proportions. Polished without feeling overdressed.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
+                </section>
 
-                    <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black leading-[1.1] tracking-tight mb-6">
-                        Your closet,{' '}
-                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-indigo-500 to-violet-500">
-                            reimagined
-                        </span>
-                    </h1>
+                <section className="px-5 py-16">
+                    <div className="mx-auto max-w-6xl">
+                        <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                            <div>
+                                <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9a6b43]">Core workflow</p>
+                                <h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Quiet power for everyday dressing.</h2>
+                            </div>
+                            <p className="max-w-md text-sm font-medium leading-6 text-[#756b63]">
+                                Built for fast repeated use, not a one-time demo. The app stays focused on your closet and your next outfit.
+                            </p>
+                        </div>
 
-                    <p className="text-lg sm:text-xl text-gray-500 dark:text-gray-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-                        Catalog uses AI to organize your wardrobe, classify every piece,
-                        and generate perfect outfits for any occasion — in seconds.
-                    </p>
+                        <div className="grid gap-4 md:grid-cols-3">
+                            {FEATURES.map((feature) => (
+                                <div key={feature.title} className="border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)] rounded-2xl p-6">
+                                    <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-[#f2e8dc] text-[#7a513b]">
+                                        <span className="material-symbols-outlined text-[22px]">{feature.icon}</span>
+                                    </div>
+                                    <h3 className="text-lg font-black">{feature.title}</h3>
+                                    <p className="mt-3 text-sm font-medium leading-6 text-[#756b63]">{feature.body}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <section className="px-5 pb-20 pt-8">
+                    <div className="mx-auto max-w-4xl rounded-[2rem] bg-[#14110f] px-6 py-12 text-center text-[#fffaf4] sm:px-12">
+                        <p className="text-xs font-black uppercase tracking-[0.22em] text-[#d5b780]">Launch plan</p>
+                        <h2 className="mx-auto mt-3 max-w-2xl text-3xl font-black tracking-tight sm:text-4xl">
+                            Start with the web app. Install it like an app. Learn from real wardrobes.
+                        </h2>
+                        <p className="mx-auto mt-4 max-w-xl text-sm font-medium leading-7 text-[#c8bfb5]">
+                            Catalogg is built as an installable web experience first, so you can launch sooner and iterate before native app stores.
+                        </p>
                         <Link
                             href="/onboarding-start"
-                            className="group flex items-center gap-2 px-8 py-4 text-lg font-bold text-white bg-primary hover:bg-blue-700 rounded-2xl shadow-xl shadow-primary/25 transition-all hover:shadow-primary/40 hover:-translate-y-0.5"
+                            className="mt-8 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#fffaf4] px-7 py-4 text-base font-extrabold text-[#14110f] transition-colors hover:bg-white"
                         >
-                            Start for Free
-                            <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
-                        </Link>
-                        <Link
-                            href="/login"
-                            className="flex items-center gap-2 px-8 py-4 text-lg font-semibold text-gray-600 dark:text-gray-300 bg-white dark:bg-white/5 hover:bg-gray-50 dark:hover:bg-white/10 rounded-2xl border border-gray-200 dark:border-white/10 transition-all"
-                        >
-                            <span className="material-symbols-outlined text-xl">login</span>
-                            Sign In
+                            Start styling
+                            <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
                         </Link>
                     </div>
-                </div>
-            </section>
+                </section>
+            </main>
 
-            {/* ========== FEATURES ========== */}
-            <section className="py-24 px-6">
-                <div className="max-w-6xl mx-auto">
-                    <div className="text-center mb-16">
-                        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">
-                            Everything you need to{' '}
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-indigo-500">dress smarter</span>
-                        </h2>
-                        <p className="text-gray-500 dark:text-gray-400 max-w-lg mx-auto">
-                            Powered by AI, designed for working professionals who value their time.
-                        </p>
-                    </div>
-
-                    <div className="grid md:grid-cols-3 gap-6">
-                        {/* Feature 1 */}
-                        <div className="group relative bg-white dark:bg-[#131B2F] rounded-3xl p-8 border border-gray-200 dark:border-white/5 shadow-sm hover:shadow-xl hover:shadow-blue-500/5 transition-all hover:-translate-y-1 overflow-hidden">
-                            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                            <div className="relative z-10">
-                                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-500/10 text-blue-500 mb-6 group-hover:scale-110 transition-transform">
-                                    <span className="material-symbols-outlined text-3xl">photo_camera</span>
-                                </div>
-                                <h3 className="text-xl font-bold mb-3">AI Classification</h3>
-                                <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
-                                    Snap a photo or upload an image. AI instantly identifies the type, color, season, material, and occasion.
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Feature 2 */}
-                        <div className="group relative bg-white dark:bg-[#131B2F] rounded-3xl p-8 border border-gray-200 dark:border-white/5 shadow-sm hover:shadow-xl hover:shadow-indigo-500/5 transition-all hover:-translate-y-1 overflow-hidden">
-                            <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                            <div className="relative z-10">
-                                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-500 mb-6 group-hover:scale-110 transition-transform">
-                                    <span className="material-symbols-outlined text-3xl">auto_fix_high</span>
-                                </div>
-                                <h3 className="text-xl font-bold mb-3">Outfit Generator</h3>
-                                <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
-                                    Tell it the occasion — work, date, gym — and AI curates complete outfits from your actual wardrobe.
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Feature 3 */}
-                        <div className="group relative bg-white dark:bg-[#131B2F] rounded-3xl p-8 border border-gray-200 dark:border-white/5 shadow-sm hover:shadow-xl hover:shadow-violet-500/5 transition-all hover:-translate-y-1 overflow-hidden">
-                            <div className="absolute inset-0 bg-gradient-to-br from-violet-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                            <div className="relative z-10">
-                                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 dark:bg-violet-500/10 text-violet-500 mb-6 group-hover:scale-110 transition-transform">
-                                    <span className="material-symbols-outlined text-3xl">checkroom</span>
-                                </div>
-                                <h3 className="text-xl font-bold mb-3">Digital Wardrobe</h3>
-                                <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
-                                    Your entire closet, digitized. Filter by category, color, season, or favourites — always know what you own.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* ========== HOW IT WORKS ========== */}
-            <section className="py-24 px-6 bg-gray-50/50 dark:bg-white/[0.02]">
-                <div className="max-w-5xl mx-auto">
-                    <div className="text-center mb-16">
-                        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">
-                            Get dressed in <span className="text-primary">3 steps</span>
-                        </h2>
-                    </div>
-
-                    <div className="grid md:grid-cols-3 gap-8">
-                        {[
-                            { step: '01', icon: 'add_a_photo', title: 'Upload', desc: 'Take a photo or pick from your gallery. AI handles the rest.' },
-                            { step: '02', icon: 'auto_awesome', title: 'Generate', desc: 'Pick an occasion and get curated outfit suggestions instantly.' },
-                            { step: '03', icon: 'bookmark', title: 'Save & Wear', desc: 'Save your favourite looks and build a rotation you love.' },
-                        ].map((item) => (
-                            <div key={item.step} className="text-center">
-                                <div className="relative mx-auto mb-6">
-                                    <div className="flex h-20 w-20 mx-auto items-center justify-center rounded-3xl bg-white dark:bg-[#131B2F] border border-gray-200 dark:border-white/10 shadow-lg">
-                                        <span className="material-symbols-outlined text-primary text-4xl">{item.icon}</span>
-                                    </div>
-                                    <span className="absolute -top-2 -right-2 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white text-xs font-bold shadow-lg shadow-primary/30">
-                                        {item.step}
-                                    </span>
-                                </div>
-                                <h3 className="text-lg font-bold mb-2">{item.title}</h3>
-                                <p className="text-gray-500 dark:text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">{item.desc}</p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* ========== CTA ========== */}
-            <section className="py-24 px-6">
-                <div className="max-w-3xl mx-auto text-center">
-                    <div className="bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#144bb8] rounded-[2.5rem] px-8 sm:px-16 py-16 relative overflow-hidden">
-                        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay" />
-                        <div className="absolute -top-20 -right-10 w-64 h-64 rounded-full bg-indigo-500/20 blur-[60px] animate-pulse" />
-                        <div className="absolute top-20 -left-20 w-56 h-56 rounded-full bg-blue-500/20 blur-[50px] animate-pulse" style={{ animationDelay: '2s' }} />
-
-                        <div className="relative z-10">
-                            <h2 className="text-3xl sm:text-4xl font-black text-white mb-4 tracking-tight">
-                                Ready to transform your mornings?
-                            </h2>
-                            <p className="text-white/60 mb-8 max-w-md mx-auto">
-                                Join professionals who spend less time deciding what to wear and more time doing what matters.
-                            </p>
-                            <Link
-                                href="/onboarding-start"
-                                className="inline-flex items-center gap-2 px-8 py-4 text-lg font-bold text-[#0f172a] bg-white hover:bg-gray-100 rounded-2xl shadow-xl transition-all hover:-translate-y-0.5"
-                            >
-                                Get Started — It&apos;s Free
-                                <span className="material-symbols-outlined">arrow_forward</span>
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* ========== FOOTER ========== */}
-            <footer className="border-t border-gray-200 dark:border-white/5 py-8 px-6">
-                <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="flex items-center gap-2">
-                        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white">
+            <footer className="border-t border-[#e7ddd3] px-5 py-8">
+                <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-sm sm:flex-row">
+                    <div className="flex items-center gap-2 font-extrabold">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#14110f] text-[#fffaf4]">
                             <span className="material-symbols-outlined text-[14px]">checkroom</span>
                         </div>
-                        <span className="text-sm font-bold tracking-tight">CATALOG</span>
+                        Catalogg
                     </div>
-                    <div className="flex items-center gap-4 text-xs text-gray-400">
-                        <Link href="/privacy" className="hover:text-gray-600 dark:hover:text-gray-200 transition-colors">Privacy</Link>
-                        <Link href="/terms" className="hover:text-gray-600 dark:hover:text-gray-200 transition-colors">Terms</Link>
-                        <Link href="/refund" className="hover:text-gray-600 dark:hover:text-gray-200 transition-colors">Refund Policy</Link>
-                        <span>&copy; {new Date().getFullYear()} Catalog</span>
+                    <div className="flex items-center gap-4 text-xs font-bold text-[#8a7d70]">
+                        <Link href="/privacy" className="hover:text-[#171412]">Privacy</Link>
+                        <Link href="/terms" className="hover:text-[#171412]">Terms</Link>
+                        <Link href="/refund" className="hover:text-[#171412]">Refund</Link>
+                        <span>&copy; 2026 Catalogg</span>
                     </div>
                 </div>
             </footer>

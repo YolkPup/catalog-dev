@@ -25,23 +25,22 @@ export default function ForgotPassword() {
     }
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#f6f6f8] to-[#e8ebf4] px-4">
+        <div className="flex min-h-screen items-center justify-center bg-[#f7f4ef] px-4 text-[#171412] dark:bg-[#f7f4ef] dark:text-[#171412]">
             <div className="w-full max-w-md">
-                <div className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+                <div className="border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)] overflow-hidden rounded-[1.75rem]">
                     {/* Header */}
-                    <div className="bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#144bb8] px-8 py-8 relative overflow-hidden">
-                        <div className="absolute inset-0 shimmer-bg" />
+                    <div className="relative overflow-hidden bg-[#14110f] px-8 py-8">
                         <div className="relative z-10">
                             <div className="flex items-center gap-3 mb-6">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 backdrop-blur-md text-white border border-white/10">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fffaf4] text-[#14110f]">
                                     <span className="material-symbols-outlined">checkroom</span>
                                 </div>
-                                <span className="text-xl font-bold tracking-tight text-white">CATALOG</span>
+                                <span className="text-xl font-extrabold tracking-tight text-[#fffaf4]">Catalogg</span>
                             </div>
-                            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-white">
-                                Reset your <em className="text-blue-300">password</em>
+                            <h1 className="text-2xl font-black leading-tight tracking-tight text-[#fffaf4]">
+                                Reset your password
                             </h1>
-                            <p className="text-white/60 text-sm mt-1">We&apos;ll send you a reset link.</p>
+                            <p className="text-[#c8bfb5] text-sm mt-1">We&apos;ll send you a reset link.</p>
                         </div>
                     </div>
 
@@ -56,7 +55,7 @@ export default function ForgotPassword() {
                                 <p className="text-gray-500 text-sm mb-6">
                                     We&apos;ve sent a password reset link to <strong>{email}</strong>. Click the link in the email to reset your password.
                                 </p>
-                                <Link href="/login" className="text-primary font-bold hover:underline text-sm">
+                                <Link href="/login" className="text-[#7a513b] font-bold hover:underline text-sm">
                                     Back to Sign In
                                 </Link>
                             </div>
@@ -70,7 +69,7 @@ export default function ForgotPassword() {
                                         onChange={(e) => setEmail(e.target.value)}
                                         placeholder="you@example.com"
                                         onKeyDown={(e) => e.key === 'Enter' && handleReset()}
-                                        className="w-full h-13 px-4 rounded-xl border border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 text-base focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                                        className="w-full h-13 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-gray-900 placeholder:text-gray-400 text-base focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f] transition-all"
                                     />
                                 </div>
 
@@ -83,7 +82,7 @@ export default function ForgotPassword() {
                                 <button
                                     onClick={handleReset}
                                     disabled={loading || !email}
-                                    className="w-full bg-primary hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-primary/25 transition-all disabled:opacity-50 flex items-center justify-center gap-2 text-lg"
+                                    className="bg-[#14110f] text-[#fffaf4] shadow-[0_16px_32px_rgba(20,17,15,0.18)] hover:bg-[#2b241f] w-full py-4 rounded-2xl transition-all disabled:opacity-50 flex items-center justify-center gap-2 text-lg font-extrabold"
                                 >
                                     {loading ? (
                                         <span className="pulse-soft">Sending...</span>
@@ -94,7 +93,7 @@ export default function ForgotPassword() {
 
                                 <p className="text-center text-sm text-gray-500">
                                     Remember your password?{' '}
-                                    <Link href="/login" className="text-primary font-bold hover:underline">
+                                    <Link href="/login" className="text-[#7a513b] font-bold hover:underline">
                                         Sign In
                                     </Link>
                                 </p>

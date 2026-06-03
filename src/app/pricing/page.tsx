@@ -20,13 +20,11 @@ const TIERS = [
         features: [
             '50 wardrobe items',
             '10 AI classifications / month',
-            '15 outfit generations / month',
+            '10 outfit generations / month',
             '5 saved outfits',
             'Item thumbnail display',
         ],
-        limitations: [
-            'No AI model visualization',
-        ],
+        limitations: [],
     },
     {
         name: 'Pro',
@@ -36,9 +34,9 @@ const TIERS = [
         features: [
             '200 wardrobe items',
             '100 AI classifications / month',
-            '200 outfit generations / month',
+            '100 outfit generations / month',
             '50 saved outfits',
-            'AI model visualization ✨',
+            'Priority outfit generation',
         ],
         limitations: [],
     },
@@ -50,9 +48,9 @@ const TIERS = [
         features: [
             'Unlimited wardrobe items',
             '500 AI classifications / month',
-            '500 outfit generations / month',
+            '300 outfit generations / month',
             'Unlimited saved outfits',
-            'AI model visualization ✨',
+            'Highest monthly AI limits',
         ],
         limitations: [],
     },
@@ -117,7 +115,7 @@ export default function PricingPage() {
             const options = {
                 key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
                 subscription_id: data.subscriptionId,
-                name: 'CATALOG',
+                name: 'Catalogg',
                 description: `${planType === 'pro' ? 'Pro' : 'Premium'} Plan — ₹${planType === 'pro' ? '199' : '399'}/month`,
                 handler: async (response: any) => {
                     // Step 3: Verify payment on backend
@@ -148,7 +146,7 @@ export default function PricingPage() {
                     email: user.email,
                 },
                 theme: {
-                    color: '#3B82F6',
+                    color: '#14110f',
                 },
                 modal: {
                     ondismiss: () => {
@@ -191,22 +189,22 @@ export default function PricingPage() {
     }, [user])
 
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-[#0B0F19] text-gray-900 dark:text-white">
+        <div className="min-h-screen bg-[#f7f4ef] text-[#171412] dark:bg-[#f7f4ef] dark:text-[#171412]">
             {/* Load Razorpay Checkout Script */}
             <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
 
             {/* Navbar */}
-            <nav className="sticky top-0 z-50 bg-white/80 dark:bg-[#0B0F19]/80 backdrop-blur-xl border-b border-gray-200 dark:border-white/5">
+            <nav className="sticky top-0 z-50 border-b border-[#e7ddd3] bg-[#fffaf4]/85 backdrop-blur-xl">
                 <div className="max-w-6xl mx-auto flex items-center justify-between px-6 py-4">
                     <Link href="/" className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#14110f] text-[#fffaf4] shadow-sm">
                             <span className="material-symbols-outlined text-[18px]">checkroom</span>
                         </div>
-                        <span className="text-lg font-bold tracking-tight">CATALOG</span>
+                        <span className="text-lg font-extrabold tracking-tight">Catalogg</span>
                     </Link>
                     <Link
                         href="/dashboard"
-                        className="px-5 py-2.5 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors"
+                        className="px-5 py-2.5 text-sm font-bold text-[#756b63] hover:text-[#171412] transition-colors"
                     >
                         Dashboard →
                     </Link>
@@ -216,14 +214,14 @@ export default function PricingPage() {
             <div className="max-w-5xl mx-auto px-6 py-16">
                 {/* Header */}
                 <div className="text-center mb-16">
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 dark:bg-primary/20 border border-primary/20 mb-6">
-                        <span className="material-symbols-outlined text-primary text-sm">star</span>
-                        <span className="text-xs font-bold text-primary uppercase tracking-widest">Pricing Plans</span>
+                    <div className="border border-[#d9c4a1] bg-[#fffaf4]/80 text-[#7a513b] inline-flex items-center gap-2 px-4 py-2 rounded-full mb-6">
+                        <span className="material-symbols-outlined text-sm">star</span>
+                        <span className="text-xs font-black uppercase tracking-widest">Pricing Plans</span>
                     </div>
                     <h1 className="text-4xl sm:text-5xl font-black tracking-tight mb-4">
-                        Choose your <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-indigo-500">plan</span>
+                        Choose your <span className="text-[#7a513b]">plan</span>
                     </h1>
-                    <p className="text-gray-500 dark:text-gray-400 max-w-lg mx-auto">
+                    <p className="text-[#756b63] max-w-lg mx-auto">
                         Start free, upgrade when you need more. All plans include AI-powered wardrobe management.
                     </p>
                 </div>
@@ -237,14 +235,14 @@ export default function PricingPage() {
                         return (
                             <div
                                 key={tier.name}
-                                className={`relative group bg-white dark:bg-[#131B2F] rounded-3xl overflow-hidden border transition-all hover:-translate-y-1 ${tier.popular
-                                        ? 'border-primary shadow-xl shadow-primary/10 ring-1 ring-primary/20'
-                                        : 'border-gray-200 dark:border-white/5 shadow-sm hover:shadow-xl'
+                                className={`relative group bg-white rounded-3xl overflow-hidden border transition-all hover:-translate-y-1 ${tier.popular
+                                        ? 'border-[#14110f] shadow-[0_24px_70px_rgba(53,40,30,0.14)] ring-1 ring-[#14110f]/10'
+                                        : 'border-[#e7ddd3] shadow-[0_16px_45px_rgba(53,40,30,0.08)] hover:shadow-[0_24px_70px_rgba(53,40,30,0.12)]'
                                     }`}
                             >
                                 {/* Popular badge */}
                                 {tier.popular && (
-                                    <div className="bg-gradient-to-r from-primary to-indigo-500 text-white text-xs font-bold text-center py-2 uppercase tracking-widest">
+                                    <div className="bg-[#14110f] text-[#fffaf4] text-xs font-bold text-center py-2 uppercase tracking-widest">
                                         Most Popular
                                     </div>
                                 )}
@@ -264,14 +262,14 @@ export default function PricingPage() {
                                     <ul className="space-y-3 mb-8">
                                         {tier.features.map((feature) => (
                                             <li key={feature} className="flex items-start gap-3">
-                                                <span className="material-symbols-outlined text-green-500 text-lg mt-0.5">check_circle</span>
-                                                <span className="text-sm text-gray-600 dark:text-gray-300">{feature}</span>
+                                                <span className="material-symbols-outlined text-emerald-600 text-lg mt-0.5">check_circle</span>
+                                                <span className="text-sm text-[#5f564e]">{feature}</span>
                                             </li>
                                         ))}
                                         {tier.limitations.map((limitation) => (
                                             <li key={limitation} className="flex items-start gap-3">
-                                                <span className="material-symbols-outlined text-gray-300 dark:text-gray-600 text-lg mt-0.5">remove_circle</span>
-                                                <span className="text-sm text-gray-400">{limitation}</span>
+                                                <span className="material-symbols-outlined text-[#b8aa9b] text-lg mt-0.5">remove_circle</span>
+                                                <span className="text-sm text-[#8a7d70]">{limitation}</span>
                                             </li>
                                         ))}
                                     </ul>
@@ -279,7 +277,7 @@ export default function PricingPage() {
                                     {/* Action button */}
                                     {isActive ? (
                                         <div className="space-y-3">
-                                            <div className="w-full py-3 rounded-2xl bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-400 font-bold text-center text-sm flex items-center justify-center gap-2">
+                                            <div className="w-full py-3 rounded-2xl bg-emerald-50 text-emerald-700 font-bold text-center text-sm flex items-center justify-center gap-2">
                                                 <span className="material-symbols-outlined text-lg">check</span>
                                                 Current Plan
                                             </div>
@@ -287,7 +285,7 @@ export default function PricingPage() {
                                                 <button
                                                     onClick={handleCancel}
                                                     disabled={cancelLoading}
-                                                    className="w-full py-3 rounded-2xl bg-white dark:bg-white/5 border border-red-200 dark:border-red-500/20 text-red-500 font-semibold text-sm hover:bg-red-50 dark:hover:bg-red-500/10 transition-all disabled:opacity-50"
+                                                    className="w-full py-3 rounded-2xl bg-white border border-red-200 text-red-500 font-semibold text-sm hover:bg-red-50 transition-all disabled:opacity-50"
                                                 >
                                                     {cancelLoading ? 'Cancelling...' : 'Cancel Subscription'}
                                                 </button>
@@ -297,10 +295,7 @@ export default function PricingPage() {
                                         <button
                                             onClick={() => handleCheckout(tier.planType!)}
                                             disabled={loading === tier.planType}
-                                            className={`w-full py-4 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${tier.popular
-                                                    ? 'bg-primary hover:bg-blue-700 text-white shadow-lg shadow-primary/25'
-                                                    : 'bg-gray-900 dark:bg-white hover:bg-gray-800 dark:hover:bg-gray-100 text-white dark:text-gray-900 shadow-lg'
-                                                } disabled:opacity-50`}
+                                            className="w-full py-4 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 bg-[#14110f] hover:bg-[#2b241f] text-[#fffaf4] shadow-lg shadow-[#14110f]/20 disabled:opacity-50"
                                         >
                                             {loading === tier.planType ? (
                                                 <span className="pulse-soft">Processing...</span>
@@ -309,7 +304,7 @@ export default function PricingPage() {
                                             )}
                                         </button>
                                     ) : (
-                                        <div className="w-full py-3 rounded-2xl bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400 font-semibold text-center text-sm">
+                                        <div className="w-full py-3 rounded-2xl bg-[#f1e8dd] text-[#756b63] font-semibold text-center text-sm">
                                             {user ? 'Your starting plan' : 'Free forever'}
                                         </div>
                                     )}
@@ -320,7 +315,7 @@ export default function PricingPage() {
                 </div>
 
                 {/* FAQ / Note */}
-                <div className="text-center mt-12 text-sm text-gray-400">
+                <div className="text-center mt-12 text-sm text-[#8a7d70]">
                     <p>All plans can be changed or canceled anytime. No contracts, no hidden fees.</p>
                     <p className="mt-2">Payments secured by Razorpay. Supports UPI, Cards, Net Banking & more.</p>
                 </div>

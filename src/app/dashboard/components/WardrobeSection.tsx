@@ -210,8 +210,8 @@ export default function WardrobeSection({
     setDeleteConfirmItem(null)
 
     // Strict Dependent Deletion: Delete outfits using this item
-    await supabase.from('saved_outfits').delete().or(`top_id.eq.${item.id},bottom_id.eq.${item.id},shoes_id.eq.${item.id},outerwear_id.eq.${item.id}`)
-    await supabase.from('worn_outfits').delete().or(`top_id.eq.${item.id},bottom_id.eq.${item.id},shoes_id.eq.${item.id},outerwear_id.eq.${item.id}`)
+    await supabase.from('saved_outfits').delete().or(`top_id.eq.${item.id},bottom_id.eq.${item.id},shoes_id.eq.${item.id}`)
+    await supabase.from('worn_outfits').delete().or(`top_id.eq.${item.id},bottom_id.eq.${item.id},shoes_id.eq.${item.id}`)
 
     const { error } = await supabase.from('clothing_items').delete().eq('id', item.id)
     if (error) { alert('Delete failed: ' + error.message); return }
@@ -239,8 +239,8 @@ export default function WardrobeSection({
     const ids = item._ids as string[]
     for (const id of ids) {
       // Strict Dependent Deletion: Delete outfits using this item
-      await supabase.from('saved_outfits').delete().or(`top_id.eq.${id},bottom_id.eq.${id},shoes_id.eq.${id},outerwear_id.eq.${id}`)
-      await supabase.from('worn_outfits').delete().or(`top_id.eq.${id},bottom_id.eq.${id},shoes_id.eq.${id},outerwear_id.eq.${id}`)
+      await supabase.from('saved_outfits').delete().or(`top_id.eq.${id},bottom_id.eq.${id},shoes_id.eq.${id}`)
+      await supabase.from('worn_outfits').delete().or(`top_id.eq.${id},bottom_id.eq.${id},shoes_id.eq.${id}`)
 
       const found = items.find(i => i.id === id)
       await supabase.from('clothing_items').delete().eq('id', id)
@@ -386,34 +386,45 @@ export default function WardrobeSection({
 
   const activeFilterCount = [filterColor, filterType, filterSeason].filter(Boolean).length
 
+  const pageShell = "min-h-screen px-4 pb-24 pt-5 text-[#171412] sm:px-6 lg:px-8 lg:pb-10"
+  const panel = "rounded-[1.75rem] border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)]"
+  const softPanel = "rounded-2xl border border-[#eadfd4] bg-[#fffaf4]"
+  const primaryButton = "bg-[#14110f] text-[#fffaf4] shadow-[0_16px_32px_rgba(20,17,15,0.18)] hover:bg-[#2b241f]"
+  const subtleButton = "border border-[#ded3c7] bg-white text-[#332b25] hover:bg-[#fffaf4]"
+
   // ========== PREMIUM CATEGORY DETAIL VIEW ==========
   if (viewMode === 'items') {
     return (
-      <div className="flex flex-col pb-6 bg-slate-50 dark:bg-[#0B0F19] min-h-screen text-slate-800 dark:text-slate-200">
-        <header className="sticky top-0 z-20 flex items-center bg-white dark:bg-[#131B2F]/80 backdrop-blur-xl px-4 py-4 justify-between border-b border-slate-200 dark:border-white/5 shadow-sm transition-all">
-          <button onClick={() => { setViewMode('categories'); setSelectedCategory(''); setSearchQuery(''); setFilterColor(''); setFilterType(''); setFilterSeason('') }} className="flex size-10 items-center justify-center rounded-full hover:bg-slate-100 dark:bg-white/5 transition-colors active:scale-95">
-            <span className="material-symbols-outlined text-slate-700 dark:text-slate-300">arrow_back</span>
+      <div className={pageShell}>
+        <div className="mx-auto max-w-6xl space-y-5">
+        <header className={`${panel} p-5 sm:p-7`}>
+          <div className="flex items-center justify-between gap-4">
+          <button onClick={() => { setViewMode('categories'); setSelectedCategory(''); setSearchQuery(''); setFilterColor(''); setFilterType(''); setFilterSeason('') }} className="flex size-11 items-center justify-center rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-[#5f564e] transition-colors hover:bg-[#f4ece3] active:scale-95">
+            <span className="material-symbols-outlined">arrow_back</span>
           </button>
-          <h2 className="text-[19px] font-black leading-tight tracking-tight flex-1 text-center capitalize text-slate-900 dark:text-white drop-shadow-sm">{selectedCategory || 'All Items'}</h2>
-          <button onClick={openAddModal} className="flex size-10 items-center justify-center rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_4px_10px_rgba(59,130,246,0.3)] hover:from-blue-500 hover:to-indigo-500 active:scale-95 transition-all">
-            <span className="material-symbols-outlined text-[20px]">add</span>
+          <div className="flex-1 text-center">
+            <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9a6b43]">Wardrobe</p>
+            <h2 className="mt-1 text-2xl font-black leading-tight tracking-tight capitalize sm:text-3xl">{selectedCategory || 'All Items'}</h2>
+          </div>
+          <button onClick={openAddModal} className={`flex size-11 items-center justify-center rounded-xl transition-all active:scale-95 ${primaryButton}`}>
+            <span className="material-symbols-outlined text-[22px]">add</span>
           </button>
+          </div>
         </header>
 
         {/* Premium Search bar */}
-        <div className="px-5 pt-5 pb-2">
+        <div className={`${panel} p-4`}>
           <div className="relative group">
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition-opacity" />
-            <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 dark:text-slate-400 text-xl z-10 group-focus-within:text-blue-400 transition-colors">search</span>
+            <span className="material-symbols-outlined absolute left-4 top-1/2 z-10 -translate-y-1/2 text-xl text-[#8a7d70] transition-colors group-focus-within:text-[#14110f]">search</span>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search items..."
-              className="relative w-full h-12 pl-12 pr-10 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#131B2F] text-slate-800 dark:text-slate-200 text-sm shadow-[0_4px_15px_rgba(0,0,0,0.3)] hover:border-slate-400 dark:border-white/20 hover:bg-slate-50 dark:bg-[#1A233A] focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/50 transition-all font-medium placeholder:text-slate-500"
+              className="relative h-12 w-full rounded-xl border border-[#ded3c7] bg-[#fffaf4] pl-12 pr-10 text-sm font-medium text-[#332b25] transition-all placeholder:text-[#8a7d70] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10"
             />
             {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 flex size-6 items-center justify-center rounded-full bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-400 z-10 transition-colors">
+              <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-[#f1e8dd] text-[#5f564e] transition-colors hover:bg-[#eadfd4]">
                 <span className="material-symbols-outlined text-[14px]">close</span>
               </button>
             )}
@@ -421,11 +432,11 @@ export default function WardrobeSection({
         </div>
 
         {/* Results count + Select toggle */}
-        <div className="flex items-center justify-between px-5 pb-3">
-          <p className="text-[13px] text-slate-500 font-bold uppercase tracking-wide">{filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''}</p>
+        <div className="flex items-center justify-between px-1">
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#9a6b43]">{filteredItems.length} item{filteredItems.length !== 1 ? 's' : ''}</p>
           <button
             onClick={() => { setSelectMode(!selectMode); setSelectedItems(new Set()) }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm active:scale-95 ${selectMode ? 'bg-indigo-500 text-slate-900 dark:text-white shadow-indigo-500/30' : 'bg-white dark:bg-[#131B2F] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/5 hover:bg-slate-100 dark:bg-white/5 hover:border-slate-300 dark:border-white/10'}`}
+            className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition-all active:scale-95 ${selectMode ? 'bg-[#14110f] text-[#fffaf4]' : subtleButton}`}
           >
             <span className="material-symbols-outlined text-[16px]">{selectMode ? 'close' : 'checklist'}</span>
             {selectMode ? 'Cancel' : 'Select'}
@@ -434,28 +445,28 @@ export default function WardrobeSection({
 
         {/* Bulk actions toolbar */}
         {selectMode && selectedItems.size > 0 && (
-          <div className="flex items-center justify-between mx-5 mb-4 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 shadow-[0_4px_15px_rgba(239,68,68,0.1)]">
-            <p className="text-sm font-extrabold text-red-400">{selectedItems.size} <span className="font-semibold">selected</span></p>
+          <div className="flex items-center justify-between rounded-2xl border border-red-100 bg-red-50 px-4 py-3 shadow-[0_10px_24px_rgba(239,68,68,0.08)]">
+            <p className="text-sm font-extrabold text-red-600">{selectedItems.size} <span className="font-semibold">selected</span></p>
             <button onClick={handleBulkDelete}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-bold hover:bg-red-600 transition-all shadow-[0_4px_10px_rgba(239,68,68,0.3)] active:scale-95">
+              className="flex items-center gap-1.5 rounded-xl bg-red-500 px-4 py-2 text-sm font-bold text-white shadow-[0_12px_24px_rgba(239,68,68,0.18)] transition-all hover:bg-red-600 active:scale-95">
               <span className="material-symbols-outlined text-[18px]">delete</span> Delete
             </button>
           </div>
         )}
 
         {/* Premium Items grid */}
-        <div className="grid grid-cols-2 gap-4 px-5 pb-6">
+        <div className="grid grid-cols-2 gap-4 pb-6 sm:grid-cols-3 lg:grid-cols-4">
           {filteredItems.map(item => (
             <div key={item.id} className="flex flex-col gap-2.5 group">
               <div
-                className={`relative w-full aspect-[4/5] bg-white dark:bg-[#131B2F] rounded-[1.25rem] overflow-hidden cursor-pointer shadow-[0_8px_20px_rgb(0,0,0,0.3)] border border-slate-200 dark:border-white/5 transition-all ${selectMode && selectedItems.has(item.id) ? 'ring-4 ring-indigo-500 border-transparent shadow-[0_0_20px_rgba(99,102,241,0.5)] scale-[0.98]' : 'hover:shadow-[0_8px_30px_rgb(0,0,0,0.6)] hover:border-slate-300 dark:border-white/10'}`}
+                className={`relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-[1.35rem] border bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)] transition-all ${selectMode && selectedItems.has(item.id) ? 'scale-[0.98] border-[#14110f] ring-4 ring-[#14110f]/12' : 'border-[#e7ddd3] hover:border-[#cdbdac]'}`}
                 onClick={() => selectMode && toggleSelectItem(item.id)}
               >
                 {item.signedUrl ? (
                   <img src={item.signedUrl} alt={item.subcategory || item.type} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
                 ) : (
-                  <div className="absolute inset-0 flex items-center justify-center bg-slate-50 dark:bg-[#0B0F19]">
-                    <span className="material-symbols-outlined text-slate-900 dark:text-white/10 text-[40px]">checkroom</span>
+                  <div className="absolute inset-0 flex items-center justify-center bg-[#f4ece3]">
+                    <span className="material-symbols-outlined text-[40px] text-[#8a7d70]">checkroom</span>
                   </div>
                 )}
 
@@ -463,8 +474,8 @@ export default function WardrobeSection({
 
                 {/* Select checkbox */}
                 {selectMode && (
-                  <div className={`absolute top-3 left-3 flex size-7 items-center justify-center rounded-full border-[2.5px] transition-all shadow-md z-10 ${selectedItems.has(item.id) ? 'bg-indigo-500 border-indigo-500' : 'bg-black/50 border-white/30 backdrop-blur-sm'}`}>
-                    {selectedItems.has(item.id) && <span className="material-symbols-outlined text-slate-900 dark:text-white text-[16px] font-bold">check</span>}
+                  <div className={`absolute left-3 top-3 z-10 flex size-8 items-center justify-center rounded-full border-2 shadow-md transition-all ${selectedItems.has(item.id) ? 'border-[#14110f] bg-[#14110f]' : 'border-white/70 bg-[#14110f]/45 backdrop-blur-sm'}`}>
+                    {selectedItems.has(item.id) && <span className="material-symbols-outlined text-[16px] font-bold text-[#fffaf4]">check</span>}
                   </div>
                 )}
 
@@ -472,9 +483,9 @@ export default function WardrobeSection({
                 {!selectMode && (
                   <button
                     onClick={(e) => { e.stopPropagation(); handleToggleFavourite(item) }}
-                    className="absolute top-3 left-3 flex size-8 items-center justify-center rounded-full bg-white/90 dark:bg-black/40 backdrop-blur-md shadow-sm border border-slate-300 dark:border-white/10 transition-transform active:scale-90 hover:bg-white/95 dark:bg-black/60 z-10"
+                    className="absolute left-3 top-3 z-10 flex size-9 items-center justify-center rounded-full border border-white/70 bg-white/90 shadow-sm backdrop-blur-md transition-transform hover:bg-white active:scale-90"
                   >
-                    <span className={`material-symbols-outlined text-[18px] transition-colors ${item.is_favourite ? 'text-pink-500 fill-icon drop-shadow-[0_0_8px_rgba(236,72,153,0.8)]' : 'text-slate-700 dark:text-slate-300'}`}>
+                    <span className={`material-symbols-outlined text-[18px] transition-colors ${item.is_favourite ? 'text-red-500 fill-icon' : 'text-[#5f564e]'}`}>
                       favorite
                     </span>
                   </button>
@@ -483,12 +494,12 @@ export default function WardrobeSection({
                 {/* Action buttons (edit/delete) */}
                 {!selectMode && (
                   <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                    <button onClick={(e) => { e.stopPropagation(); openEditModal(item) }} className="flex size-8 items-center justify-center rounded-full bg-white/90 dark:bg-black/40 backdrop-blur-md text-slate-700 dark:text-slate-300 shadow-sm border border-slate-300 dark:border-white/10 hover:text-slate-900 dark:text-white hover:bg-white/95 dark:bg-black/60 transition-colors">
+                    <button onClick={(e) => { e.stopPropagation(); openEditModal(item) }} className="flex size-9 items-center justify-center rounded-full border border-white/70 bg-white/90 text-[#5f564e] shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-[#171412]">
                       <span className="material-symbols-outlined text-[16px]">edit</span>
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); handleDelete(item) }}
-                      className="flex size-8 items-center justify-center rounded-full bg-white/90 dark:bg-black/40 backdrop-blur-md text-red-400 shadow-sm border border-slate-300 dark:border-white/10 hover:text-red-500 hover:bg-white/95 dark:bg-black/60 transition-colors"
+                      className="flex size-9 items-center justify-center rounded-full border border-white/70 bg-white/90 text-red-500 shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-red-600"
                     >
                       <span className="material-symbols-outlined text-[16px]">delete</span>
                     </button>
@@ -500,10 +511,10 @@ export default function WardrobeSection({
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 flex flex-col justify-end opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                     <div className="flex flex-wrap gap-1.5 mt-4">
                       {item.type && (
-                        <span className="px-2 py-0.5 rounded-md bg-slate-300 dark:bg-white/20 backdrop-blur-md text-slate-900 dark:text-white text-[10px] font-bold capitalize border border-slate-300 dark:border-white/10">{item.type}</span>
+                        <span className="rounded-md border border-white/20 bg-white/20 px-2 py-0.5 text-[10px] font-bold capitalize text-white backdrop-blur-md">{item.type}</span>
                       )}
                       {item.color && (
-                        <span className="px-2 py-0.5 rounded-md bg-slate-300 dark:bg-white/20 backdrop-blur-md text-slate-900 dark:text-white text-[10px] font-bold capitalize border border-slate-300 dark:border-white/10">{item.color}</span>
+                        <span className="rounded-md border border-white/20 bg-white/20 px-2 py-0.5 text-[10px] font-bold capitalize text-white backdrop-blur-md">{item.color}</span>
                       )}
                     </div>
                   </div>
@@ -511,13 +522,13 @@ export default function WardrobeSection({
               </div>
 
               <div className="px-1.5 flex flex-col">
-                <p className="text-[14px] font-extrabold text-slate-900 dark:text-white leading-tight truncate capitalize">{item.subcategory || item.category || item.type || 'Item'}</p>
+                <p className="truncate text-[14px] font-extrabold leading-tight capitalize text-[#171412]">{item.subcategory || item.category || item.type || 'Item'}</p>
                 {item.occasion ? (
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold mt-1 truncate">
+                  <p className="mt-1 truncate text-[11px] font-semibold text-[#8a7d70]">
                     {item.occasion.split(',').slice(0, 2).map((o: string) => o.trim()).join(' • ')}
                   </p>
                 ) : (
-                  <p className="text-[11px] text-slate-500 font-medium mt-1 truncate">No occasion set</p>
+                  <p className="mt-1 truncate text-[11px] font-medium text-[#8a7d70]">No occasion set</p>
                 )}
               </div>
             </div>
@@ -527,19 +538,18 @@ export default function WardrobeSection({
         {filteredItems.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
             <div className="relative w-20 h-20 mb-4">
-              <div className="absolute inset-0 bg-blue-500/10 rounded-full blur-lg animate-pulse" />
-              <div className="relative flex w-full h-full rounded-2xl bg-white dark:bg-[#131B2F] border border-slate-200 dark:border-white/5 items-center justify-center shadow-[0_8px_20px_rgb(0,0,0,0.3)]">
-                <span className="material-symbols-outlined text-[40px] text-slate-600 dark:text-slate-400">search_off</span>
+              <div className="relative flex h-full w-full items-center justify-center rounded-2xl border border-[#eadfd4] bg-[#fffaf4] shadow-[0_16px_45px_rgba(53,40,30,0.08)]">
+                <span className="material-symbols-outlined text-[40px] text-[#8a7d70]">search_off</span>
               </div>
             </div>
-            <h3 className="text-[18px] font-bold text-slate-900 dark:text-white mb-1">No matches found</h3>
-            <p className="text-slate-600 dark:text-slate-400 text-sm">Try adjusting your search or filters to find what you're looking for.</p>
+            <h3 className="mb-1 text-[18px] font-black text-[#171412]">No matches found</h3>
+            <p className="text-sm font-medium text-[#756b63]">Try adjusting your search or filters to find what you're looking for.</p>
           </div>
         )}
 
         {/* FAB */}
         <div className="fixed bottom-24 right-6 z-20">
-          <button onClick={openAddModal} className="flex size-14 items-center justify-center rounded-full bg-primary text-white shadow-xl shadow-primary/30 active:scale-95 transition-transform">
+          <button onClick={openAddModal} className={`flex size-14 items-center justify-center rounded-2xl transition-transform active:scale-95 ${primaryButton}`}>
             <span className="material-symbols-outlined text-[28px]">add</span>
           </button>
         </div>
@@ -554,15 +564,15 @@ export default function WardrobeSection({
 
         {/* Delete Confirmation Dialog */}
         {deleteConfirmItem && (
-          <div className="fixed inset-0 bg-white/90 dark:bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl animate-[fadeUp_0.3s_ease] text-center space-y-4 text-slate-900">
-              <div className="flex items-center justify-center w-14 h-14 rounded-full bg-red-50 mx-auto">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#171412]/35 p-4 backdrop-blur-md">
+            <div className="w-full max-w-sm space-y-4 rounded-[1.75rem] border border-[#e7ddd3] bg-white p-6 text-center text-[#171412] shadow-[0_24px_70px_rgba(53,40,30,0.22)] animate-[fadeUp_0.3s_ease]">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-red-100 bg-red-50">
                 <span className="material-symbols-outlined text-3xl text-red-500">delete</span>
               </div>
-              <h3 className="text-lg font-bold">
+              <h3 className="text-lg font-black">
                 {deleteConfirmItem._bulk ? `Delete ${deleteConfirmItem._ids.length} Items?` : 'Delete Item?'}
               </h3>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm font-medium text-[#756b63]">
                 {deleteConfirmItem._bulk
                   ? `Are you sure you want to delete ${deleteConfirmItem._ids.length} selected items? This action cannot be undone.`
                   : <>Are you sure you want to delete this{' '}
@@ -572,73 +582,72 @@ export default function WardrobeSection({
               </p>
               <div className="flex gap-3 pt-2">
                 <button onClick={() => setDeleteConfirmItem(null)}
-                  className="flex-1 bg-white border border-gray-200 text-gray-700 py-3 rounded-xl font-bold hover:bg-gray-50">
+                  className="flex-1 rounded-xl border border-[#ded3c7] bg-[#fffaf4] py-3 font-bold text-[#332b25] hover:bg-[#f4ece3]">
                   Cancel
                 </button>
                 <button onClick={deleteConfirmItem._bulk ? confirmBulkDelete : confirmDelete}
-                  className="flex-1 bg-red-500 text-white py-3 rounded-xl font-bold hover:bg-red-600 flex items-center justify-center gap-2">
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 py-3 font-bold text-white hover:bg-red-600">
                   <span className="material-symbols-outlined text-lg">delete</span> Delete
                 </button>
               </div>
             </div>
           </div>
         )}
+        </div>
       </div>
     )
   }
 
   // ========== PREMIUM CATEGORY GRID VIEW ==========
   return (
-    <div className="flex flex-col pb-6 bg-slate-50 dark:bg-[#0B0F19] min-h-screen text-slate-800 dark:text-slate-200">
-      <header className="sticky top-0 z-20 flex items-center bg-white dark:bg-[#131B2F]/80 backdrop-blur-xl px-5 py-4 justify-between border-b border-slate-200 dark:border-white/5 shadow-sm">
-        <div className="flex items-center gap-3">
-          <button onClick={() => setShowDrawer(true)} className="flex size-10 items-center justify-center rounded-full hover:bg-slate-100 dark:bg-white/5 transition-colors lg:hidden active:scale-95">
-            <span className="material-symbols-outlined text-slate-700 dark:text-slate-300">menu</span>
+    <div className={pageShell}>
+      <div className="mx-auto max-w-6xl space-y-5">
+      <header className={`${panel} p-5 sm:p-7`}>
+        <div className="flex items-center justify-between gap-4">
+          <button onClick={() => setShowDrawer(true)} className="flex size-11 items-center justify-center rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-[#5f564e] transition-colors hover:bg-[#f4ece3] lg:hidden active:scale-95">
+            <span className="material-symbols-outlined">menu</span>
           </button>
-          <h1 className="text-[22px] font-black tracking-tight text-slate-900 dark:text-white">Wardrobe</h1>
+          <div className="flex-1">
+            <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9a6b43]">Wardrobe</p>
+            <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">My Collection</h1>
+            <p className="mt-3 max-w-2xl text-sm font-medium leading-7 text-[#756b63]">Organize and browse your digital closet with AI-classified items.</p>
+          </div>
+          <button onClick={() => { setViewMode('items'); setSelectedCategory('') }} className="flex size-11 items-center justify-center rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-[#5f564e] transition-colors hover:bg-[#f4ece3] active:scale-95" title="View all items">
+            <span className="material-symbols-outlined text-[22px]">grid_view</span>
+          </button>
         </div>
-        <button onClick={() => { setViewMode('items'); setSelectedCategory('') }} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 dark:bg-white/5 transition-colors active:scale-95" title="View all items">
-          <span className="material-symbols-outlined text-slate-700 dark:text-slate-300 text-[22px]">grid_view</span>
-        </button>
       </header>
 
-      <div className="px-6 pt-8 pb-4">
-        <h2 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">My Collection</h2>
-        <p className="text-slate-600 dark:text-slate-400 text-sm mt-1.5 font-medium">Organize and browse your digital closet</p>
-      </div>
-
       {/* Premium Search bar + Add Item */}
-      <div className="flex items-center gap-3 px-6 py-2 mb-4">
+      <div className={`${panel} flex items-center gap-3 p-4`}>
         <div className="relative flex-1 group">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition-opacity" />
-          <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 dark:text-slate-400 text-xl z-10 group-focus-within:text-blue-400 transition-colors">search</span>
+          <span className="material-symbols-outlined absolute left-4 top-1/2 z-10 -translate-y-1/2 text-xl text-[#8a7d70] transition-colors group-focus-within:text-[#14110f]">search</span>
           <input
             type="text"
             placeholder="Search all items..."
             onClick={() => { setViewMode('items'); setSelectedCategory('') }}
             readOnly
-            className="relative w-full h-12 pl-12 pr-4 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#131B2F] text-slate-800 dark:text-slate-200 text-sm cursor-pointer shadow-[0_4px_15px_rgba(0,0,0,0.3)] hover:border-slate-400 dark:border-white/20 hover:bg-slate-50 dark:bg-[#1A233A] transition-all focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/50"
+            className="relative h-12 w-full cursor-pointer rounded-xl border border-[#ded3c7] bg-[#fffaf4] pl-12 pr-4 text-sm font-medium text-[#332b25] transition-all placeholder:text-[#8a7d70] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10"
           />
         </div>
         <button
           onClick={openAddModal}
-          className="relative flex h-12 items-center gap-2 px-5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-bold shrink-0 shadow-[0_8px_16px_-6px_rgba(59,130,246,0.5)] hover:from-blue-500 hover:to-indigo-500 active:scale-[0.98] transition-all overflow-hidden group"
+          className={`flex h-12 shrink-0 items-center gap-2 rounded-xl px-5 text-sm font-extrabold transition-all active:scale-[0.98] ${primaryButton}`}
         >
-          <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.2)_50%,transparent_75%)] bg-[length:250%_250%] animate-shimmer" />
-          <span className="material-symbols-outlined text-[20px] relative z-10 group-hover:rotate-90 transition-transform">add</span>
-          <span className="relative z-10">Add</span>
+          <span className="material-symbols-outlined text-[20px]">add</span>
+          <span>Add</span>
         </button>
       </div>
 
       {(() => {
         const CFG: Record<string, { icon: string; bg: string }> = {
-          top: { icon: 'dry_cleaning', bg: 'bg-gradient-to-br from-blue-400 to-indigo-500 ring-blue-500/20' },
-          bottom: { icon: 'styler', bg: 'bg-gradient-to-br from-purple-400 to-fuchsia-500 ring-purple-500/20' },
-          sweaters: { icon: 'apparel', bg: 'bg-gradient-to-br from-teal-400 to-emerald-500 ring-teal-500/20' },
-          shoes: { icon: 'steps', bg: 'bg-gradient-to-br from-amber-400 to-orange-500 ring-amber-500/20' },
-          accessories: { icon: 'watch', bg: 'bg-gradient-to-br from-rose-400 to-pink-500 ring-rose-500/20' },
-          dresses: { icon: 'checkroom', bg: 'bg-gradient-to-br from-pink-400 to-rose-500 ring-pink-500/20' },
-          ethnic: { icon: 'diversity_3', bg: 'bg-gradient-to-br from-red-400 to-orange-500 ring-red-500/20' },
+          top: { icon: 'dry_cleaning', bg: 'bg-[#f1e8dd] text-[#7a513b]' },
+          bottom: { icon: 'styler', bg: 'bg-[#eadfd4] text-[#5f564e]' },
+          sweaters: { icon: 'apparel', bg: 'bg-[#f1e8dd] text-[#7a513b]' },
+          shoes: { icon: 'steps', bg: 'bg-[#eadfd4] text-[#5f564e]' },
+          accessories: { icon: 'watch', bg: 'bg-[#f1e8dd] text-[#7a513b]' },
+          dresses: { icon: 'checkroom', bg: 'bg-[#eadfd4] text-[#5f564e]' },
+          ethnic: { icon: 'diversity_3', bg: 'bg-[#f1e8dd] text-[#7a513b]' },
         }
         const FIXED = ['top', 'bottom', 'sweaters', 'shoes', 'accessories']
         const HIDDEN = ['outerwear', 'activewear']
@@ -646,24 +655,22 @@ export default function WardrobeSection({
         Object.keys(categories).forEach(c => { if (!FIXED.includes(c) && !HIDDEN.includes(c)) list.push({ type: c, count: categories[c].length }) })
 
         return (
-          <div className="grid grid-cols-2 gap-4 px-6 pt-2 pb-8">
+          <div className="grid grid-cols-2 gap-4 pb-8 sm:grid-cols-3 xl:grid-cols-5">
             {list.map((cat, idx) => {
-              const cfg = CFG[cat.type] || { icon: 'checkroom', bg: 'bg-gradient-to-br from-gray-400 to-gray-500 ring-gray-500/20' }
+              const cfg = CFG[cat.type] || { icon: 'checkroom', bg: 'bg-[#f1e8dd] text-[#7a513b]' }
               return (
                 <button
                   key={cat.type}
                   onClick={() => { setSelectedCategory(cat.type); setViewMode('items') }}
-                  className="group relative flex flex-col items-center gap-4 py-8 px-5 rounded-[1.5rem] bg-white dark:bg-[#131B2F] border border-slate-200 dark:border-white/5 shadow-[0_8px_30px_rgb(0,0,0,0.5)] hover:-translate-y-1 hover:bg-slate-50 dark:bg-[#1A233A] hover:border-slate-300 dark:border-white/10 active:scale-[0.96] transition-all cursor-pointer overflow-hidden fade-up"
+                  className="group relative flex cursor-pointer flex-col items-center gap-4 overflow-hidden rounded-[1.5rem] border border-[#e7ddd3] bg-white px-5 py-8 shadow-[0_16px_45px_rgba(53,40,30,0.08)] transition-all hover:-translate-y-1 hover:border-[#cdbdac] active:scale-[0.96] fade-up"
                   style={{ animationDelay: `${idx * 0.05}s` }}
                 >
-                  <div className={`absolute -right-4 -bottom-4 w-24 h-24 ${cfg.bg} opacity-[0.1] rounded-full blur-2xl group-hover:scale-150 transition-transform duration-700`} />
-
-                  <div className={`flex size-14 items-center justify-center rounded-[1.2rem] ${cfg.bg} text-slate-900 dark:text-white shadow-[0_8px_16px_-6px_rgba(0,0,0,0.5)] ring-2 ring-white/10 group-hover:scale-110 group-hover:ring-white/30 transition-all`}>
+                  <div className={`flex size-14 items-center justify-center rounded-[1.2rem] ${cfg.bg} transition-all group-hover:scale-110`}>
                     <span className="material-symbols-outlined text-[26px] font-light">{cfg.icon}</span>
                   </div>
                   <div className="text-center z-10">
-                    <p className="text-[15px] font-extrabold text-slate-900 dark:text-white capitalize leading-tight">{cat.type === 'top' ? 'Tops' : cat.type === 'bottom' ? 'Bottoms' : cat.type}</p>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold mt-1">{cat.count} items</p>
+                    <p className="text-[15px] font-extrabold capitalize leading-tight text-[#171412]">{cat.type === 'top' ? 'Tops' : cat.type === 'bottom' ? 'Bottoms' : cat.type}</p>
+                    <p className="mt-1 text-[11px] font-semibold text-[#8a7d70]">{cat.count} items</p>
                   </div>
                 </button>
               )
@@ -675,11 +682,11 @@ export default function WardrobeSection({
       {/* Hamburger Drawer */}
       {showDrawer && (
         <>
-          <div className="fixed inset-0 bg-white/90 dark:bg-black/40 backdrop-blur-sm z-40" onClick={() => setShowDrawer(false)} />
-          <div className="fixed left-0 top-0 bottom-0 w-72 bg-white z-50 shadow-2xl animate-[fadeUp_0.3s_ease] flex flex-col">
-            <div className="flex items-center justify-between px-5 py-5 border-b border-gray-100">
-              <h2 className="text-lg font-bold">Options</h2>
-              <button onClick={() => setShowDrawer(false)} className="flex size-10 items-center justify-center rounded-full hover:bg-gray-100">
+          <div className="fixed inset-0 z-40 bg-[#171412]/35 backdrop-blur-sm" onClick={() => setShowDrawer(false)} />
+          <div className="fixed bottom-0 left-0 top-0 z-50 flex w-72 flex-col border-r border-[#e7ddd3] bg-white shadow-2xl animate-[fadeUp_0.3s_ease]">
+            <div className="flex items-center justify-between border-b border-[#eadfd4] px-5 py-5">
+              <h2 className="text-lg font-black">Options</h2>
+              <button onClick={() => setShowDrawer(false)} className="flex size-10 items-center justify-center rounded-xl hover:bg-[#fffaf4]">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -687,7 +694,7 @@ export default function WardrobeSection({
             <div className="flex-1 overflow-y-auto p-5 space-y-6">
               {/* Sort options */}
               <div>
-                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Sort By</h3>
+                <h3 className="mb-3 text-xs font-black uppercase tracking-[0.18em] text-[#9a6b43]">Sort By</h3>
                 <div className="space-y-1">
                   {([
                     { key: 'newest', label: 'Newest First', icon: 'arrow_downward' },
@@ -698,7 +705,7 @@ export default function WardrobeSection({
                     <button
                       key={opt.key}
                       onClick={() => setSortMode(opt.key)}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-colors ${sortMode === opt.key ? 'bg-primary/10 text-primary font-bold' : 'hover:bg-gray-50 text-gray-600'
+                      className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm transition-colors ${sortMode === opt.key ? 'bg-[#14110f] font-bold text-[#fffaf4]' : 'text-[#5f564e] hover:bg-[#fffaf4]'
                         }`}
                     >
                       <span className="material-symbols-outlined text-lg">{opt.icon}</span>
@@ -710,10 +717,10 @@ export default function WardrobeSection({
 
               {/* Favourites filter */}
               <div>
-                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filter</h3>
+                <h3 className="mb-3 text-xs font-black uppercase tracking-[0.18em] text-[#9a6b43]">Filter</h3>
                 <button
                   onClick={() => setShowFavouritesOnly(!showFavouritesOnly)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-colors ${showFavouritesOnly ? 'bg-red-50 text-red-500 font-bold' : 'hover:bg-gray-50 text-gray-600'
+                  className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm transition-colors ${showFavouritesOnly ? 'bg-red-50 font-bold text-red-500' : 'text-[#5f564e] hover:bg-[#fffaf4]'
                     }`}
                 >
                   <span className={`material-symbols-outlined text-lg ${showFavouritesOnly ? 'fill-icon' : ''}`}>favorite</span>
@@ -723,18 +730,18 @@ export default function WardrobeSection({
 
               {/* Stats */}
               <div>
-                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Summary</h3>
-                <div className="bg-gray-50 rounded-xl p-4 space-y-2">
+                <h3 className="mb-3 text-xs font-black uppercase tracking-[0.18em] text-[#9a6b43]">Summary</h3>
+                <div className="space-y-2 rounded-xl border border-[#eadfd4] bg-[#fffaf4] p-4">
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Total Items</span>
+                    <span className="text-[#756b63]">Total Items</span>
                     <span className="font-bold">{safeItems.length}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Categories</span>
+                    <span className="text-[#756b63]">Categories</span>
                     <span className="font-bold">{categoryList.length}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Favourites</span>
+                    <span className="text-[#756b63]">Favourites</span>
                     <span className="font-bold">{safeItems.filter(i => i.is_favourite).length}</span>
                   </div>
                 </div>
@@ -748,15 +755,15 @@ export default function WardrobeSection({
 
       {/* Delete Confirmation Dialog */}
       {deleteConfirmItem && (
-        <div className="fixed inset-0 bg-white/90 dark:bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl animate-[fadeUp_0.3s_ease] text-center space-y-4 text-slate-900">
-            <div className="flex items-center justify-center w-14 h-14 rounded-full bg-red-50 mx-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#171412]/35 p-4 backdrop-blur-md">
+          <div className="w-full max-w-sm space-y-4 rounded-[1.75rem] border border-[#e7ddd3] bg-white p-6 text-center text-[#171412] shadow-[0_24px_70px_rgba(53,40,30,0.22)] animate-[fadeUp_0.3s_ease]">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-red-100 bg-red-50">
               <span className="material-symbols-outlined text-3xl text-red-500">delete</span>
             </div>
-            <h3 className="text-lg font-bold">
+            <h3 className="text-lg font-black">
               {deleteConfirmItem._bulk ? `Delete ${deleteConfirmItem._ids.length} Items?` : 'Delete Item?'}
             </h3>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm font-medium text-[#756b63]">
               {deleteConfirmItem._bulk
                 ? `Are you sure you want to delete ${deleteConfirmItem._ids.length} selected items? This action cannot be undone.`
                 : <>Are you sure you want to delete this{' '}
@@ -766,29 +773,33 @@ export default function WardrobeSection({
             </p>
             <div className="flex gap-3 pt-2">
               <button onClick={() => setDeleteConfirmItem(null)}
-                className="flex-1 bg-white border border-gray-200 text-gray-700 py-3 rounded-xl font-bold hover:bg-gray-50">
+                className="flex-1 rounded-xl border border-[#ded3c7] bg-[#fffaf4] py-3 font-bold text-[#332b25] hover:bg-[#f4ece3]">
                 Cancel
               </button>
               <button onClick={deleteConfirmItem._bulk ? confirmBulkDelete : confirmDelete}
-                className="flex-1 bg-red-500 text-white py-3 rounded-xl font-bold hover:bg-red-600 flex items-center justify-center gap-2">
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 py-3 font-bold text-white hover:bg-red-600">
                 <span className="material-symbols-outlined text-lg">delete</span> Delete
               </button>
             </div>
           </div>
         </div>
       )}
+      </div>
     </div>
   )
 
   // ========== SHARED MODAL ==========
   function renderModal() {
     return (
-      <div className="fixed inset-0 bg-white/90 dark:bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-        <div className="bg-white rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4 shadow-xl animate-[fadeUp_0.3s_ease] text-slate-900">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#171412]/35 p-4 backdrop-blur-md">
+        <div className="max-h-[90vh] w-full max-w-lg space-y-5 overflow-y-auto rounded-[1.75rem] border border-[#e7ddd3] bg-white p-6 text-[#171412] shadow-[0_24px_70px_rgba(53,40,30,0.22)] animate-[fadeUp_0.3s_ease]">
 
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-xl font-bold">{editingItem ? 'Edit Item' : 'Add Clothing Item'}</h2>
-            <button onClick={() => { resetForm(); setShowModal(false) }} className="flex size-10 items-center justify-center rounded-full hover:bg-gray-100">
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.2em] text-[#9a6b43]">Wardrobe</p>
+              <h2 className="mt-1 text-xl font-black">{editingItem ? 'Edit Item' : 'Add Clothing Item'}</h2>
+            </div>
+            <button onClick={() => { resetForm(); setShowModal(false) }} className="flex size-10 items-center justify-center rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-[#5f564e] hover:bg-[#f4ece3]">
               <span className="material-symbols-outlined">close</span>
             </button>
           </div>
@@ -797,11 +808,11 @@ export default function WardrobeSection({
           {!editingItem && (
             <div className="flex gap-2">
               <button type="button" onClick={() => { stopCamera(); document.getElementById('file-input')?.click() }}
-                className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${!showCamera ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600 border border-gray-200'}`}>
+                className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-extrabold transition-all ${!showCamera ? primaryButton : subtleButton}`}>
                 <span className="material-symbols-outlined text-lg">upload</span> Upload
               </button>
               <button type="button" onClick={startCamera}
-                className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${showCamera ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600 border border-gray-200'}`}>
+                className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-extrabold transition-all ${showCamera ? primaryButton : subtleButton}`}>
                 <span className="material-symbols-outlined text-lg">photo_camera</span> Camera
               </button>
             </div>
@@ -820,11 +831,11 @@ export default function WardrobeSection({
 
           {/* Preview */}
           {(previewUrl || editingItem) && (
-            <div className="relative rounded-xl overflow-hidden bg-gray-100">
+            <div className="relative overflow-hidden rounded-2xl border border-[#eadfd4] bg-[#f4ece3]">
               <img src={previewUrl || editingItem?.signedUrl} alt="Preview" className="w-full h-64 object-cover" />
               {!editingItem && (
                 <button type="button" onClick={() => { setFile(null); setPreviewUrl(null); setAiTags(null) }}
-                  className="absolute top-3 right-3 bg-black/50 text-slate-900 dark:text-white w-8 h-8 rounded-full flex items-center justify-center">
+                  className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#14110f]/70 text-[#fffaf4] backdrop-blur-sm">
                   <span className="material-symbols-outlined text-sm">close</span>
                 </button>
               )}
@@ -836,27 +847,27 @@ export default function WardrobeSection({
           {/* Classifying indicator */}
           {classifying && (
             <div className="flex flex-col items-center justify-center py-6">
-              <span className="material-symbols-outlined text-4xl text-primary animate-spin mb-3">auto_fix_high</span>
-              <p className="text-sm text-gray-500 font-medium">Analyzing details...</p>
+              <span className="material-symbols-outlined mb-3 animate-spin text-4xl text-[#7a513b]">auto_fix_high</span>
+              <p className="text-sm font-medium text-[#756b63]">Analyzing details...</p>
             </div>
           )}
 
           {/* Editable fields */}
           <div className="flex items-center gap-2 pt-2">
-            <span className="material-symbols-outlined text-primary text-xl">temp_preferences_custom</span>
-            <h3 className="text-base font-bold">{editingItem ? 'Details' : (aiTags ? 'Edit Details' : 'Details')}</h3>
+            <span className="material-symbols-outlined text-xl text-[#7a513b]">temp_preferences_custom</span>
+            <h3 className="text-base font-black">{editingItem ? 'Details' : (aiTags ? 'Edit Details' : 'Details')}</h3>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1.5 px-1">Category</label>
+              <label className="mb-1.5 block px-1 text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70]">Category</label>
               <input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Tops"
-                className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-slate-900 text-sm capitalize focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
+                className="h-12 w-full rounded-xl border border-[#ded3c7] bg-[#fffaf4] px-4 text-sm capitalize text-[#332b25] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1.5 px-1">Color</label>
+              <label className="mb-1.5 block px-1 text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70]">Color</label>
               <input value={color} onChange={(e) => setColor(e.target.value)} placeholder="e.g. Navy"
-                className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-slate-900 text-sm capitalize focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
+                className="h-12 w-full rounded-xl border border-[#ded3c7] bg-[#fffaf4] px-4 text-sm capitalize text-[#332b25] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10" />
             </div>
           </div>
 
@@ -864,8 +875,8 @@ export default function WardrobeSection({
           {aiTags && !editingItem && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-green-500 text-xl">check_circle</span>
-                <h3 className="text-base font-bold">Attributes</h3>
+                <span className="material-symbols-outlined text-xl text-emerald-600">check_circle</span>
+                <h3 className="text-base font-black">Attributes</h3>
               </div>
               <div className="flex flex-wrap gap-2">
                 {[
@@ -877,10 +888,10 @@ export default function WardrobeSection({
                   { label: 'Pattern', value: aiTags.pattern, icon: 'grid_view' },
                   { label: 'Fit', value: aiTags.fit, icon: 'straighten' },
                 ].filter(t => t.value).map(tag => (
-                  <span key={tag.label} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 text-sm border border-gray-200">
-                    <span className="material-symbols-outlined text-gray-500 text-sm">{tag.icon}</span>
-                    <span className="text-gray-500">{tag.label}:</span>
-                    <span className="font-semibold capitalize text-slate-900">{tag.value}</span>
+                  <span key={tag.label} className="inline-flex items-center gap-1.5 rounded-full border border-[#eadfd4] bg-[#fffaf4] px-3 py-1.5 text-sm">
+                    <span className="material-symbols-outlined text-sm text-[#8a7d70]">{tag.icon}</span>
+                    <span className="text-[#8a7d70]">{tag.label}:</span>
+                    <span className="font-semibold capitalize text-[#171412]">{tag.value}</span>
                   </span>
                 ))}
               </div>
@@ -889,25 +900,25 @@ export default function WardrobeSection({
 
           {/* Occasion tags */}
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-2">Suitable Occasions</label>
+            <label className="mb-2 block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70]">Suitable Occasions</label>
             <div className="flex flex-wrap gap-2">
               {OCCASION_OPTIONS.map(occ => (
                 <button key={occ} type="button" onClick={() => toggleOccasion(occ)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${selectedOccasions.includes(occ) ? 'bg-primary text-white shadow-sm' : 'bg-gray-100 text-slate-600 border border-gray-200 hover:bg-gray-200'}`}>
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all ${selectedOccasions.includes(occ) ? 'bg-[#14110f] text-[#fffaf4] shadow-sm' : 'border border-[#eadfd4] bg-[#fffaf4] text-[#5f564e] hover:bg-[#f4ece3]'}`}>
                   {occ}
                 </button>
               ))}
             </div>
-            {selectedOccasions.length === 0 && <p className="text-xs text-slate-500 mt-2 font-medium">AI will auto-tag if none selected</p>}
+            {selectedOccasions.length === 0 && <p className="mt-2 text-xs font-medium text-[#8a7d70]">AI will auto-tag if none selected</p>}
           </div>
 
           <div className="flex gap-3 pt-2">
             <button onClick={() => { resetForm(); setShowModal(false) }}
-              className="flex-1 bg-white border border-gray-200 text-gray-700 py-3.5 rounded-xl font-bold hover:bg-gray-50">
+              className={`flex-1 rounded-xl py-3.5 font-bold ${subtleButton}`}>
               Cancel
             </button>
             <button onClick={handleSave} disabled={saving || classifying}
-              className="flex-1 bg-primary text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-2">
+              className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3.5 font-bold disabled:opacity-50 ${primaryButton}`}>
               {saving ? <span className="pulse-soft">Saving...</span>
                 : classifying ? <span className="pulse-soft">Classifying...</span>
                   : editingItem ? 'Update'

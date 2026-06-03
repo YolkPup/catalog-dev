@@ -31,9 +31,22 @@ export default function PWAInstallPrompt() {
     if (typeof window === 'undefined') return
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch((error) => {
-        console.warn('Service worker registration failed:', error)
-      })
+      if (process.env.NODE_ENV === 'production') {
+        navigator.serviceWorker.register('/sw.js').catch((error) => {
+          console.warn('Service worker registration failed:', error)
+        })
+      } else {
+        navigator.serviceWorker.getRegistrations()
+          .then((registrations) => Promise.all(registrations.map((registration) => registration.unregister())))
+          .then(() => caches?.keys?.())
+          .then((keys) => Promise.all((keys || []).map((key) => caches.delete(key))))
+          .then(() => {
+            if (navigator.serviceWorker.controller && !sessionStorage.getItem('catalog_dev_sw_cleared')) {
+              sessionStorage.setItem('catalog_dev_sw_cleared', '1')
+              window.location.reload()
+            }
+          })
+      }
     }
 
     const handleBeforeInstallPrompt = (event: Event) => {

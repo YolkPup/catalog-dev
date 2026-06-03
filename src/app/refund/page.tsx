@@ -55,7 +55,7 @@ export default function RefundPage() {
 
                     <section>
                         <h2 className="text-xl font-bold text-gray-900 dark:text-white mt-8 mb-3">4. Free Plan</h2>
-                        <p>The Free plan is available indefinitely at no cost. It includes 50 wardrobe items, 10 AI classifications, and 15 outfit generations per month. No payment information is required.</p>
+                        <p>The Free plan is available indefinitely at no cost. It includes 50 wardrobe items, 10 AI classifications, and 10 outfit generations per month. No payment information is required.</p>
                     </section>
 
                     <section>

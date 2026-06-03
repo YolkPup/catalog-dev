@@ -10,9 +10,9 @@ const supabase = createClient(
 )
 
 export async function POST(req: Request) {
-  // Rate limit: 5 requests per minute per IP
+  // Rate limit: 2 requests per minute per IP
   const ip = getClientIP(req)
-  const limiter = rateLimit(`outfit:${ip}`, { maxRequests: 5, windowMs: 60_000 })
+  const limiter = rateLimit(`outfit:${ip}`, { maxRequests: 2, windowMs: 60_000 })
   if (!limiter.success) {
     return NextResponse.json(
       { error: 'Too many requests. Please wait a moment.' },
@@ -130,4 +130,3 @@ export async function POST(req: Request) {
     )
   }
 }
-

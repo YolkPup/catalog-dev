@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import PWAInstallPrompt from "../components/PWAInstallPrompt";
@@ -11,14 +11,13 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Catalog — Your AI Wardrobe",
-  description: "Your personal digital closet and AI stylist. Upload, classify, and generate outfits with AI.",
+  title: "Catalogg — Your AI Wardrobe",
+  description: "A premium digital closet and AI stylist. Upload, classify, and generate outfits from your real wardrobe.",
   manifest: "/manifest.webmanifest",
   keywords: ["AI wardrobe", "outfit generator", "digital closet", "fashion AI", "wardrobe manager"],
-  themeColor: "#0f172a",
   appleWebApp: {
     capable: true,
-    title: "Catalog",
+    title: "Catalogg",
     statusBarStyle: "default",
   },
   icons: {
@@ -29,17 +28,21 @@ export const metadata: Metadata = {
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    title: "Catalog — Your AI Wardrobe",
-    description: "AI-powered wardrobe management. Upload clothing, get instant classifications, and generate perfect outfits for any occasion.",
+    title: "Catalogg — Your AI Wardrobe",
+    description: "AI-powered wardrobe management. Upload clothing, get instant classifications, and generate outfits from your real wardrobe.",
     type: "website",
     locale: "en_IN",
-    siteName: "Catalog",
+    siteName: "Catalogg",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Catalog — Your AI Wardrobe",
+    title: "Catalogg — Your AI Wardrobe",
     description: "AI-powered wardrobe management. Generate outfits in seconds.",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0f172a",
 };
 
 export default function RootLayout({

@@ -12,21 +12,24 @@ export const TIER_LIMITS = {
     free: {
         wardrobe_items: 50,
         classifications_per_month: 10,
-        generations_per_month: 15,
+        generations_per_month: 10,
+        ai_images_per_month: 0,
         saved_outfits: 5,
         ai_images: false,
     },
     pro: {
         wardrobe_items: 200,
         classifications_per_month: 100,
-        generations_per_month: 200,
+        generations_per_month: 100,
+        ai_images_per_month: 25,
         saved_outfits: 50,
         ai_images: true,
     },
     premium: {
         wardrobe_items: -1, // unlimited
         classifications_per_month: 500,
-        generations_per_month: 500,
+        generations_per_month: 300,
+        ai_images_per_month: 100,
         saved_outfits: -1, // unlimited
         ai_images: true,
     },
@@ -34,14 +37,16 @@ export const TIER_LIMITS = {
 
 export type TierName = keyof typeof TIER_LIMITS
 
-/**
- * Check if a user is within their usage limit for a feature.
- */
-export async function checkUsageLimit(
-    userId: string,
-    feature: 'classifications' | 'generations'
-): Promise<{ allowed: boolean; remaining: number; limit: number; plan: string }> {
-    // Get or create subscription
+type SubscriptionRow = {
+    plan?: TierName
+    status?: string
+    classifications_used?: number
+    generations_used?: number
+    ai_images_used?: number
+    usage_reset_at?: string
+}
+
+async function getOrCreateSubscription(userId: string): Promise<SubscriptionRow> {
     let { data: sub } = await supabase
         .from('subscriptions')
         .select('*')
@@ -49,7 +54,6 @@ export async function checkUsageLimit(
         .single()
 
     if (!sub) {
-        // Create a default free subscription
         const { data: newSub } = await supabase
             .from('subscriptions')
             .upsert({
@@ -65,9 +69,21 @@ export async function checkUsageLimit(
         sub = newSub
     }
 
+    return (sub || { plan: 'free' }) as SubscriptionRow
+}
+
+/**
+ * Check if a user is within their usage limit for a feature.
+ */
+export async function checkUsageLimit(
+    userId: string,
+    feature: 'classifications' | 'generations' | 'ai_images'
+): Promise<{ allowed: boolean; remaining: number; limit: number; plan: string }> {
+    const sub = await getOrCreateSubscription(userId)
+
     // Check if usage needs to be reset (monthly cycle)
     if (sub) {
-        const resetAt = new Date(sub.usage_reset_at)
+        const resetAt = new Date(sub.usage_reset_at || new Date().toISOString())
         const now = new Date()
         if (now.getTime() - resetAt.getTime() > 30 * 24 * 60 * 60 * 1000) {
             await supabase
@@ -78,16 +94,31 @@ export async function checkUsageLimit(
                     usage_reset_at: now.toISOString(),
                 })
                 .eq('user_id', userId)
+
+            await supabase
+                .from('subscriptions')
+                .update({ ai_images_used: 0 })
+                .eq('user_id', userId)
+
             sub.classifications_used = 0
             sub.generations_used = 0
+            sub.ai_images_used = 0
         }
     }
 
     const plan = (sub?.plan || 'free') as TierName
     const limits = TIER_LIMITS[plan]
 
-    const usedKey = feature === 'classifications' ? 'classifications_used' : 'generations_used'
-    const limitKey = feature === 'classifications' ? 'classifications_per_month' : 'generations_per_month'
+    const usedKey = feature === 'classifications'
+        ? 'classifications_used'
+        : feature === 'generations'
+            ? 'generations_used'
+            : 'ai_images_used'
+    const limitKey = feature === 'classifications'
+        ? 'classifications_per_month'
+        : feature === 'generations'
+            ? 'generations_per_month'
+            : 'ai_images_per_month'
 
     const used = sub?.[usedKey] || 0
     const limit = limits[limitKey]
@@ -105,9 +136,13 @@ export async function checkUsageLimit(
  */
 export async function incrementUsage(
     userId: string,
-    feature: 'classifications' | 'generations'
+    feature: 'classifications' | 'generations' | 'ai_images'
 ) {
-    const column = feature === 'classifications' ? 'classifications_used' : 'generations_used'
+    const column = feature === 'classifications'
+        ? 'classifications_used'
+        : feature === 'generations'
+            ? 'generations_used'
+            : 'ai_images_used'
 
     const { data: sub } = await supabase
         .from('subscriptions')
@@ -121,4 +156,21 @@ export async function incrementUsage(
         .from('subscriptions')
         .update({ [column]: current + 1 })
         .eq('user_id', userId)
+}
+
+/**
+ * Check whether a user has access to AI image features.
+ */
+export async function canUseAIImages(
+    userId: string
+): Promise<{ allowed: boolean; plan: TierName; remaining: number; limit: number }> {
+    const usage = await checkUsageLimit(userId, 'ai_images')
+    const plan = usage.plan as TierName
+
+    return {
+        allowed: TIER_LIMITS[plan].ai_images && usage.allowed,
+        plan,
+        remaining: usage.remaining,
+        limit: usage.limit,
+    }
 }

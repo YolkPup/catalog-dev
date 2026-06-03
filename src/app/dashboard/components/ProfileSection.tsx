@@ -17,12 +17,18 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [gender, setGender] = useState('')
-  const [defaultGender, setDefaultGender] = useState('')
-  const [avatarPreset, setAvatarPreset] = useState('')
-  const [size, setSize] = useState('')
   const [dateOfBirth, setDateOfBirth] = useState('')
   const [location, setLocation] = useState('')
   const [subscription, setSubscription] = useState<any>(null)
+
+  const planLimits = {
+    free: { classifications: 10, generations: 10 },
+    pro: { classifications: 100, generations: 100 },
+    premium: { classifications: 500, generations: 300 },
+  } as const
+
+  const currentPlan = (subscription?.plan || 'free') as keyof typeof planLimits
+  const currentLimits = planLimits[currentPlan] || planLimits.free
 
   useEffect(() => {
     if (user) fetchProfile()
@@ -41,9 +47,6 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
       setEmail(data.email || user.email || '')
       setPhone(data.phone || '')
       setGender(data.gender || '')
-      setDefaultGender(data.default_gender || '')
-      setAvatarPreset(data.avatar_preset || '')
-      setSize(data.size || '')
       setDateOfBirth(data.date_of_birth || '')
       setLocation(data.location || '')
     } else if (error) {
@@ -73,9 +76,6 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
         name,
         phone,
         gender,
-        default_gender: defaultGender,
-        avatar_preset: avatarPreset,
-        size,
         date_of_birth: dateOfBirth,
         location,
         updated_at: new Date().toISOString()
@@ -97,52 +97,61 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-lg text-gray-400 animate-pulse">Loading profile...</div>
+      <div className="flex min-h-screen flex-col items-center justify-center text-[#171412]">
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#14110f] text-[#fffaf4]">
+          <span className="material-symbols-outlined animate-spin text-[28px]">progress_activity</span>
+        </div>
+        <p className="text-sm font-extrabold text-[#756b63]">Loading profile...</p>
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col pb-4">
-      <header className="sticky top-0 z-10 flex items-center bg-[var(--background)]/80 backdrop-blur-md px-5 py-4 border-b border-gray-200">
-        <h2 className="text-lg font-bold leading-tight tracking-tight">Profile Settings</h2>
+    <div className="min-h-screen px-4 pb-24 pt-5 text-[#171412] sm:px-6 lg:px-8 lg:pb-10">
+      <header className="mx-auto max-w-4xl">
+        <div className="rounded-[1.75rem] border border-[#e7ddd3] bg-white p-5 shadow-[0_16px_45px_rgba(53,40,30,0.08)] sm:p-7">
+          <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9a6b43]">Account</p>
+          <h2 className="mt-2 text-3xl font-black tracking-tight">Profile settings</h2>
+          <p className="mt-2 text-sm font-medium leading-6 text-[#756b63]">
+            Manage your basic account details and subscription usage.
+          </p>
+        </div>
       </header>
 
       {/* Avatar */}
-      <div className="flex flex-col items-center py-8 fade-up">
-        <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-3xl text-primary font-bold mb-3">
+      <div className="mx-auto flex max-w-4xl flex-col items-center py-8 fade-up">
+        <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-2xl bg-[#14110f] text-3xl font-black text-[#fffaf4] shadow-[0_16px_32px_rgba(20,17,15,0.18)]">
           {name ? name.charAt(0).toUpperCase() : '?'}
         </div>
         <h2 className="text-xl font-extrabold tracking-tight">{name || 'Your Name'}</h2>
-        <p className="text-sm text-gray-400">{email}</p>
+        <p className="text-sm font-medium text-[#8a7d70]">{email}</p>
       </div>
 
       {/* Form */}
-      <div className="px-5 space-y-4 fade-up fade-up-d1">
-        <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm space-y-4">
+      <div className="mx-auto max-w-4xl space-y-4 fade-up fade-up-d1">
+        <div className="rounded-[1.5rem] border border-[#e7ddd3] bg-white p-5 shadow-[0_16px_45px_rgba(53,40,30,0.08)] space-y-4">
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1.5">Full Name</label>
+            <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Full Name</label>
             <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter your name"
-              className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
+              className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]" />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1.5">Email</label>
+            <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Email</label>
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com"
-              className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
+              className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]" />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1.5">Phone Number</label>
+            <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Phone Number</label>
             <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 234 567 8900"
-              className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
+              className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]" />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1.5">Gender</label>
+            <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Gender</label>
             <select value={gender} onChange={(e) => setGender(e.target.value)}
-              className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+              className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]">
               <option value="">Select Gender</option>
               <option value="Male">Male</option>
               <option value="Female">Female</option>
@@ -152,69 +161,15 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1.5">Date of Birth</label>
+            <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Date of Birth</label>
             <input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)}
-              className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
+              className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]" />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1.5">Location</label>
+            <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Location</label>
             <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, Country"
-              className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
-          </div>
-        </div>
-
-        {/* Avatar Configuration */}
-        <div className="bg-white dark:bg-[#131B2F] rounded-2xl p-5 border border-gray-100 dark:border-white/5 shadow-sm space-y-4">
-          <h3 className="font-bold text-sm mb-4 text-slate-900 dark:text-white flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary">face</span>
-            Avatar Customization
-          </h3>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1.5">Default Styling Gender</label>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                onClick={() => setDefaultGender('Female')}
-                className={`h-12 flex items-center justify-center gap-2 rounded-xl text-sm font-bold border transition-all ${defaultGender === 'Female' ? 'bg-pink-50 dark:bg-pink-500/10 border-pink-500 text-pink-600' : 'bg-transparent border-gray-200 dark:border-white/10 text-gray-500 hover:border-pink-300'}`}
-              >
-                <span className="material-symbols-outlined text-xl">woman</span> Womenswear
-              </button>
-              <button
-                onClick={() => setDefaultGender('Male')}
-                className={`h-12 flex items-center justify-center gap-2 rounded-xl text-sm font-bold border transition-all ${defaultGender === 'Male' ? 'bg-blue-50 dark:bg-blue-500/10 border-blue-500 text-blue-600' : 'bg-transparent border-gray-200 dark:border-white/10 text-gray-500 hover:border-blue-300'}`}
-              >
-                <span className="material-symbols-outlined text-xl">man</span> Menswear
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1.5">Avatar Body Type</label>
-            <select value={avatarPreset} onChange={(e) => setAvatarPreset(e.target.value)}
-              className="w-full h-12 px-4 rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0B0F19] text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all">
-              <option value="">Select Body Type</option>
-              <option value="Slim">Slim</option>
-              <option value="Average">Average</option>
-              <option value="Athletic">Athletic</option>
-              <option value="Curvy">Curvy</option>
-              <option value="Plus">Plus</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1.5">Clothing Size Preference</label>
-            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
-              {['XS', 'S', 'M', 'L', 'XL', 'XXL'].map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setSize(s)}
-                  className={`shrink-0 w-12 h-12 rounded-xl text-sm font-bold flex items-center justify-center transition-all border ${size === s ? 'bg-primary text-white border-primary shadow-md shadow-primary/20' : 'bg-transparent border-gray-200 dark:border-white/10 text-gray-500 hover:border-primary/50'}`}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
+              className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]" />
           </div>
         </div>
 
@@ -225,24 +180,24 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
         )}
 
         <button onClick={handleSave} disabled={saving}
-          className="w-full bg-primary hover:bg-blue-700 text-slate-900 dark:text-white font-bold py-4 rounded-2xl shadow-lg shadow-primary/25 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#14110f] py-4 font-extrabold text-[#fffaf4] shadow-[0_16px_32px_rgba(20,17,15,0.18)] transition-colors hover:bg-[#2b241f] disabled:opacity-50">
           {saving ? <span className="pulse-soft">Saving...</span> : <><span className="material-symbols-outlined">save</span> Save Changes</>}
         </button>
       </div>
 
       {/* Subscription Plan */}
       {subscription && (
-        <div className="mx-5 mt-6 bg-white dark:bg-[#131B2F] rounded-2xl p-5 border border-gray-100 dark:border-white/5 shadow-sm fade-up fade-up-d2">
-          <h3 className="font-bold text-sm mb-4 text-slate-900 dark:text-white flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary">card_membership</span>
+        <div className="mx-auto mt-6 max-w-4xl rounded-[1.5rem] border border-[#e7ddd3] bg-white p-5 shadow-[0_16px_45px_rgba(53,40,30,0.08)] fade-up fade-up-d2">
+          <h3 className="font-black text-sm mb-4 text-[#171412] flex items-center gap-2">
+            <span className="material-symbols-outlined text-[#7a513b]">card_membership</span>
             Subscription
           </h3>
           <div className="flex items-center gap-3 mb-4">
             <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${subscription.plan === 'premium' ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white' :
-                subscription.plan === 'pro' ? 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white' :
-                  'bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400'
+                subscription.plan === 'pro' ? 'bg-[#14110f] text-[#fffaf4]' :
+                  'bg-[#f1e8dd] text-[#756b63]'
               }`}>{subscription.plan}</span>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs font-bold text-[#8a7d70]">
               {subscription.plan === 'free' ? 'Free forever' : `₹${subscription.plan === 'pro' ? '199' : '399'}/month`}
             </span>
           </div>
@@ -250,27 +205,27 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
           {/* Usage Meters */}
           <div className="space-y-3 mb-4">
             <div>
-              <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
+              <div className="flex justify-between text-xs font-bold text-[#8a7d70] mb-1">
                 <span>Classifications</span>
-                <span>{subscription.classifications_used || 0} / {subscription.plan === 'premium' ? 500 : subscription.plan === 'pro' ? 100 : 10}</span>
+                <span>{subscription.classifications_used || 0} / {currentLimits.classifications}</span>
               </div>
-              <div className="h-2 bg-gray-100 dark:bg-white/5 rounded-full overflow-hidden">
-                <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${Math.min(100, ((subscription.classifications_used || 0) / (subscription.plan === 'premium' ? 500 : subscription.plan === 'pro' ? 100 : 10)) * 100)}%` }} />
+              <div className="h-2 bg-[#f1e8dd] rounded-full overflow-hidden">
+                <div className="h-full bg-[#14110f] rounded-full transition-all" style={{ width: `${Math.min(100, ((subscription.classifications_used || 0) / currentLimits.classifications) * 100)}%` }} />
               </div>
             </div>
             <div>
-              <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
+              <div className="flex justify-between text-xs font-bold text-[#8a7d70] mb-1">
                 <span>Outfit Generations</span>
-                <span>{subscription.generations_used || 0} / {subscription.plan === 'premium' ? 500 : subscription.plan === 'pro' ? 200 : 15}</span>
+                <span>{subscription.generations_used || 0} / {currentLimits.generations}</span>
               </div>
-              <div className="h-2 bg-gray-100 dark:bg-white/5 rounded-full overflow-hidden">
-                <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: `${Math.min(100, ((subscription.generations_used || 0) / (subscription.plan === 'premium' ? 500 : subscription.plan === 'pro' ? 200 : 15)) * 100)}%` }} />
+              <div className="h-2 bg-[#f1e8dd] rounded-full overflow-hidden">
+                <div className="h-full bg-[#7a513b] rounded-full transition-all" style={{ width: `${Math.min(100, ((subscription.generations_used || 0) / currentLimits.generations) * 100)}%` }} />
               </div>
             </div>
           </div>
 
           {subscription.plan === 'free' ? (
-            <Link href="/pricing" className="block w-full bg-primary hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-center text-sm transition-all">
+            <Link href="/pricing" className="block w-full rounded-xl bg-[#14110f] py-3 text-center text-sm font-extrabold text-[#fffaf4] transition-colors hover:bg-[#2b241f]">
               Upgrade Plan →
             </Link>
           ) : (
@@ -290,7 +245,7 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
                   alert('Failed to cancel subscription.')
                 }
               }}
-              className="w-full bg-white dark:bg-white/5 border border-red-200 dark:border-red-500/20 text-red-500 font-semibold py-3 rounded-xl text-center text-sm hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
+              className="w-full bg-white border border-red-200 text-red-500 font-semibold py-3 rounded-xl text-center text-sm hover:bg-red-50 transition-all"
             >
               Cancel Subscription
             </button>
@@ -299,13 +254,13 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
       )}
 
       {/* Account Info */}
-      <div className="mx-5 mt-6 bg-white rounded-2xl p-5 border border-gray-100 shadow-sm fade-up fade-up-d2">
+      <div className="mx-auto mt-6 max-w-4xl rounded-[1.5rem] border border-[#e7ddd3] bg-white p-5 shadow-[0_16px_45px_rgba(53,40,30,0.08)] fade-up fade-up-d2">
         <h3 className="font-bold text-sm mb-2">Account Information</h3>
-        <p className="text-xs text-gray-400">Account created: {user?.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}</p>
+        <p className="text-xs font-medium text-[#8a7d70]">Account created: {user?.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}</p>
       </div>
 
       {/* Logout */}
-      <div className="px-5 mt-6 mb-4">
+      <div className="mx-auto mt-6 mb-4 w-full max-w-4xl">
         <button onClick={handleLogout}
           className="w-full bg-white border border-red-200 text-red-500 font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2 hover:bg-red-50 transition-colors">
           <span className="material-symbols-outlined">logout</span> Sign Out

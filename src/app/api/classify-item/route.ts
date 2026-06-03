@@ -5,9 +5,9 @@ import { rateLimit, getClientIP } from '../../../lib/rateLimit'
 import { checkUsageLimit, incrementUsage } from '../../../lib/subscription'
 
 export async function POST(req: Request) {
-  // Rate limit: 10 requests per minute per IP
+  // Rate limit: 3 requests per minute per IP
   const ip = getClientIP(req)
-  const limiter = rateLimit(`classify:${ip}`, { maxRequests: 10, windowMs: 60_000 })
+  const limiter = rateLimit(`classify:${ip}`, { maxRequests: 3, windowMs: 60_000 })
   if (!limiter.success) {
     return NextResponse.json(
       { error: 'Too many requests. Please wait a moment.' },
@@ -73,4 +73,3 @@ export async function POST(req: Request) {
     )
   }
 }
-

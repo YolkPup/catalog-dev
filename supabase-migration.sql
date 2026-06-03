@@ -3,6 +3,26 @@
 -- Run this in Supabase SQL Editor
 -- ============================================
 
+-- Step 0: Ensure subscriptions table exists
+CREATE TABLE IF NOT EXISTS public.subscriptions (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    plan TEXT NOT NULL DEFAULT 'free' CHECK (plan IN ('free', 'pro', 'premium')),
+    status TEXT NOT NULL DEFAULT 'active',
+    razorpay_subscription_id TEXT,
+    razorpay_payment_id TEXT,
+    classifications_used INTEGER DEFAULT 0,
+    generations_used INTEGER DEFAULT 0,
+    ai_images_used INTEGER DEFAULT 0,
+    usage_reset_at TIMESTAMPTZ DEFAULT NOW(),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_subscriptions_user_id
+ON public.subscriptions(user_id);
+
 -- Step 1: Remove old Stripe columns
 ALTER TABLE public.subscriptions
 DROP COLUMN IF EXISTS stripe_customer_id,
@@ -17,7 +37,25 @@ ADD COLUMN IF NOT EXISTS razorpay_payment_id TEXT;
 ALTER TABLE public.subscriptions
 ADD COLUMN IF NOT EXISTS classifications_used INTEGER DEFAULT 0,
 ADD COLUMN IF NOT EXISTS generations_used INTEGER DEFAULT 0,
+ADD COLUMN IF NOT EXISTS ai_images_used INTEGER DEFAULT 0,
 ADD COLUMN IF NOT EXISTS usage_reset_at TIMESTAMPTZ DEFAULT NOW();
+
+-- Step 4: Persist generated outfit image paths
+ALTER TABLE public.saved_outfits
+ADD COLUMN IF NOT EXISTS generated_image_url TEXT;
+
+ALTER TABLE public.worn_outfits
+ADD COLUMN IF NOT EXISTS generated_image_url TEXT;
+
+-- Optional compatibility with older/stale outfit clients
+ALTER TABLE public.saved_outfits
+ADD COLUMN IF NOT EXISTS reasoning TEXT;
+
+ALTER TABLE public.saved_outfits
+ADD COLUMN IF NOT EXISTS outerwear_id UUID;
+
+ALTER TABLE public.worn_outfits
+ADD COLUMN IF NOT EXISTS outerwear_id UUID;
 
 -- ============================================
 -- Row Level Security (RLS) Policies
