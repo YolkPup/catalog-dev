@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 
 interface GenerateSectionProps {
@@ -19,6 +19,8 @@ const OCCASIONS: Record<string, { icon: string; desc: string }> = {
   'Interview': { icon: 'business_center', desc: 'Composed and professional' },
 }
 
+const GENERATED_OUTFITS_CACHE_MS = 5 * 60 * 1000
+
 export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const [occasion, setOccasion] = useState('')
   const [loading, setLoading] = useState(false)
@@ -28,6 +30,49 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const [actionLoading, setActionLoading] = useState<Record<number, boolean>>({})
   const [actionMessage, setActionMessage] = useState<Record<number, string>>({})
   const [actionType, setActionType] = useState<Record<number, string>>({})
+
+  const cacheKey = user?.id ? `catalogg-generated-outfits:${user.id}` : ''
+
+  const cacheGeneratedOutfits = (nextOccasion: string, nextOutfits: any[]) => {
+    if (!cacheKey || typeof window === 'undefined') return
+    window.sessionStorage.setItem(cacheKey, JSON.stringify({
+      occasion: nextOccasion,
+      outfits: nextOutfits,
+      createdAt: Date.now(),
+    }))
+  }
+
+  const clearCachedOutfits = () => {
+    if (!cacheKey || typeof window === 'undefined') return
+    window.sessionStorage.removeItem(cacheKey)
+  }
+
+  useEffect(() => {
+    if (!cacheKey || typeof window === 'undefined') return
+
+    try {
+      const raw = window.sessionStorage.getItem(cacheKey)
+      if (!raw) return
+
+      const cached = JSON.parse(raw)
+      const isFresh = cached?.createdAt && Date.now() - cached.createdAt <= GENERATED_OUTFITS_CACHE_MS
+      const hasOutfits = Array.isArray(cached?.outfits) && cached.outfits.length > 0
+
+      if (!isFresh || !hasOutfits) {
+        window.sessionStorage.removeItem(cacheKey)
+        return
+      }
+
+      setOccasion(cached.occasion || '')
+      setOutfits(cached.outfits)
+      setShowResults(true)
+      setEmptyMessage('')
+      setActionMessage({})
+      setActionType({})
+    } catch {
+      window.sessionStorage.removeItem(cacheKey)
+    }
+  }, [cacheKey])
 
   const handleGenerate = async () => {
     if (!occasion) return
@@ -51,9 +96,11 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
       }
       if (data.outfits.length === 0) {
         setEmptyMessage('No suitable items for this occasion yet. Add or tag a few more pieces.')
+        clearCachedOutfits()
         return
       }
       setOutfits(data.outfits)
+      cacheGeneratedOutfits(occasion, data.outfits)
     } catch {
       setEmptyMessage('Network error. Please try again.')
     } finally {
@@ -125,7 +172,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
         <div className="mx-auto max-w-6xl space-y-6">
           <section className="border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)] rounded-[1.75rem] p-5 sm:p-7">
             <button
-              onClick={() => { setShowResults(false); setOutfits([]); setOccasion('') }}
+              onClick={() => { clearCachedOutfits(); setShowResults(false); setOutfits([]); setOccasion('') }}
               className="mb-5 inline-flex items-center gap-2 rounded-xl border border-[#ded3c7] bg-[#fffaf4] px-3 py-2 text-sm font-extrabold text-[#5f564e]"
             >
               <span className="material-symbols-outlined text-[18px]">arrow_back</span>

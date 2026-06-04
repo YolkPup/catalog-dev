@@ -177,6 +177,42 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
   }
 
   const currentList = activeTab === 'saved' ? savedOutfits : history
+  const titleWords: Record<string, string[]> = {
+    Work: ['Polished', 'Sharp', 'Clean'],
+    Casual: ['Easy', 'Relaxed', 'Everyday'],
+    'Date Night': ['Evening', 'Soft', 'Confident'],
+    'Formal Event': ['Refined', 'Elevated', 'Occasion'],
+    Party: ['Bold', 'After-Dark', 'Statement'],
+    Vacation: ['Resort', 'Breezy', 'Travel'],
+    Interview: ['Composed', 'Focused', 'Professional'],
+    'Gym/Active': ['Active', 'Performance', 'Fresh'],
+  }
+
+  const getItemName = (item: any) => item?.subcategory || item?.category || item?.type || 'Item'
+  const getItemColor = (item: any) => item?.color || 'Neutral'
+  const formatOccasion = (occasion: string) => occasion || 'Outfit'
+  const sentenceCase = (value: string) => value ? value.charAt(0).toUpperCase() + value.slice(1) : value
+  const getLookTitle = (outfit: any, index: number) => {
+    const occasion = formatOccasion(outfit.occasion)
+    const words = titleWords[occasion] || ['Curated', 'Styled', 'Ready']
+    return `${words[index % words.length]} ${occasion} Look`
+  }
+  const getStyleNote = (outfit: any) => {
+    const outfitItems = outfit.items || []
+    const colors = [...new Set(outfitItems.map((item: any) => getItemColor(item)).filter(Boolean))]
+      .slice(0, 2)
+      .join(' and ')
+    const pieces = outfitItems.map((item: any) => getItemName(item)).slice(0, 3).join(', ')
+    if (colors && pieces) {
+      return sentenceCase(`${colors} tones keep this combination cohesive while ${pieces} make it ready for ${formatOccasion(outfit.occasion).toLowerCase()}.`)
+    }
+    return sentenceCase(`A saved ${formatOccasion(outfit.occasion).toLowerCase()} combination ready to repeat.`)
+  }
+  const orderedItems = (outfit: any) => {
+    const items = outfit.items || []
+    const order = ['dress', 'top', 'bottom', 'shoes']
+    return [...items].sort((a: any, b: any) => order.indexOf(a.type) - order.indexOf(b.type))
+  }
 
   return (
     <div className="min-h-screen px-4 pb-24 pt-5 text-[#171412] sm:px-6 lg:px-8 lg:pb-10">
@@ -232,44 +268,98 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
           </p>
         </div>
       ) : (
-        <div className="mx-auto max-w-5xl space-y-5 pt-6">
-          {currentList.map((outfit) => (
-            <div
+        <div className="mx-auto grid max-w-5xl gap-5 pt-6 lg:grid-cols-2">
+          {currentList.map((outfit, index) => {
+            const displayItems = orderedItems(outfit)
+            const primary = displayItems.find((item: any) => item.type === 'dress' || item.type === 'top') || displayItems[0]
+            const secondary = displayItems.find((item: any) => item.type === 'bottom') || displayItems[1]
+            const shoes = displayItems.find((item: any) => item.type === 'shoes') || displayItems[2]
+
+            return (
+            <article
               key={outfit.id}
-              className="overflow-hidden rounded-[1.5rem] border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)] fade-up group transition-colors hover:border-[#cdbdac]"
+              className="overflow-hidden rounded-[1.75rem] border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)] fade-up transition-colors hover:border-[#cdbdac]"
             >
-              {/* Outfit header */}
-              <div className="flex items-center justify-between px-5 pt-5 pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-black text-[#7a513b] uppercase tracking-widest bg-[#f1e8dd] border border-[#eadfd4] px-3 py-1.5 rounded-full">
+              <div className="p-5">
+                <div className="mb-4 flex items-start justify-between gap-4">
+                  <div>
+                    <span className="inline-flex rounded-full border border-[#eadfd4] bg-[#f1e8dd] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-[#7a513b]">
                     {outfit.occasion}
                   </span>
+                    <h2 className="mt-3 text-xl font-black leading-tight tracking-tight">
+                      {getLookTitle(outfit, index)}
+                    </h2>
+                  </div>
+                  <span className="shrink-0 pt-1 text-[11px] font-bold uppercase tracking-wider text-[#8a7d70]">
+                    {new Date(outfit.created_at).toLocaleDateString()}
+                  </span>
                 </div>
-                <span className="text-[11px] font-bold text-[#8a7d70] uppercase tracking-wider">
-                  {new Date(outfit.created_at).toLocaleDateString()}
-                </span>
-              </div>
 
-              {/* Item thumbnails */}
-              <div className="flex gap-4 px-5 py-4 justify-center">
-                {outfit.items?.map((item: any, idx: number) => (
-                  <div key={idx} className="flex flex-col items-center gap-2">
-                    <div className="w-[90px] h-[90px] rounded-[1rem] overflow-hidden bg-[#f4ece3] border border-[#eadfd4]">
-                      {item.signedUrl ? (
-                        <img src={item.signedUrl} alt={item.type} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                <div className="relative h-[300px] overflow-hidden rounded-[1.45rem] border border-[#eadfd4] bg-[#fbf7f1]">
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_18%,rgba(122,81,59,0.10),transparent_30%),linear-gradient(135deg,#fffaf4_0%,#f1e8dd_100%)]" />
+                  <div className="absolute left-4 top-4 rounded-full bg-white/85 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#7a513b] shadow-sm">
+                    Look {index + 1}
+                  </div>
+
+                  {primary && (
+                    <div className="absolute left-5 top-14 h-[210px] w-[46%] overflow-hidden rounded-[1.25rem] border border-white/80 bg-white shadow-[0_16px_34px_rgba(53,40,30,0.16)]">
+                      {primary.signedUrl ? (
+                        <img src={primary.signedUrl} alt={getItemName(primary)} className="h-full w-full object-cover" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <span className="material-symbols-outlined text-[36px] text-slate-600">image</span>
+                        <div className="flex h-full w-full items-center justify-center bg-[#f4ece3] text-[#8a7d70]">
+                          <span className="material-symbols-outlined text-[40px]">checkroom</span>
+                        </div>
+                      )}
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3">
+                        <p className="truncate text-xs font-black capitalize text-white">{getItemName(primary)}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {secondary && (
+                    <div className="absolute right-5 top-12 h-[128px] w-[38%] overflow-hidden rounded-[1.15rem] border border-white/80 bg-white shadow-[0_14px_28px_rgba(53,40,30,0.14)]">
+                      {secondary.signedUrl ? (
+                        <img src={secondary.signedUrl} alt={getItemName(secondary)} className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-[#f4ece3] text-[#8a7d70]">
+                          <span className="material-symbols-outlined text-[34px]">styler</span>
                         </div>
                       )}
                     </div>
-                    <p className="text-[11px] text-[#8a7d70] font-extrabold uppercase tracking-wide">{item.type}</p>
+                  )}
+
+                  {shoes && (
+                    <div className="absolute bottom-5 right-8 h-[94px] w-[34%] overflow-hidden rounded-[1rem] border border-white/80 bg-white shadow-[0_14px_28px_rgba(53,40,30,0.14)]">
+                      {shoes.signedUrl ? (
+                        <img src={shoes.signedUrl} alt={getItemName(shoes)} className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-[#f4ece3] text-[#8a7d70]">
+                          <span className="material-symbols-outlined text-[30px]">steps</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4 rounded-2xl bg-[#f4ece3] p-4">
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[18px] text-[#7a513b]">auto_fix_high</span>
+                    <p className="text-xs font-black uppercase tracking-[0.18em] text-[#9a6b43]">Stylist note</p>
                   </div>
-                ))}
-              </div>
+                  <p className="text-sm font-medium leading-6 text-[#5f564e]">{getStyleNote(outfit)}</p>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {displayItems.map((item: any, idx: number) => (
+                    <span key={`${outfit.id}-${item.id || idx}`} className="inline-flex items-center gap-2 rounded-full border border-[#eadfd4] bg-[#fffaf4] px-3 py-2 text-xs font-bold text-[#5f564e]">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#7a513b]" />
+                      <span className="capitalize">{getItemName(item)}</span>
+                    </span>
+                  ))}
+                </div>
 
               {/* Actions */}
-              <div className="flex gap-3 px-5 pb-5 pt-2">
+              <div className="mt-5 flex gap-3">
                 {activeTab === 'saved' && (
                   <button
                     onClick={() => handleWear(outfit)}
@@ -287,9 +377,11 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
                   {activeTab === 'saved' ? 'Delete' : 'Remove'}
                 </button>
               </div>
+              </div>
 
-            </div>
-          ))}
+            </article>
+            )
+          })}
         </div>
       )}
 
