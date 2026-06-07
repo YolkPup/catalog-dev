@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
+import { getSmartGapForOccasion } from '../../../lib/wardrobe/closetHealth'
 
 interface GenerateSectionProps {
   user: any
@@ -13,6 +14,7 @@ const OCCASIONS: Record<string, { icon: string; desc: string }> = {
   'Work': { icon: 'work', desc: 'Sharp office-ready styling' },
   'Date Night': { icon: 'restaurant', desc: 'Easy evening polish' },
   'Formal Event': { icon: 'celebration', desc: 'Elevated special occasions' },
+  'Ethnic': { icon: 'diversity_3', desc: 'Traditional and cultural styling' },
   'Gym/Active': { icon: 'fitness_center', desc: 'Practical activewear' },
   'Party': { icon: 'nightlife', desc: 'Confident night-out looks' },
   'Vacation': { icon: 'beach_access', desc: 'Travel-friendly combinations' },
@@ -20,6 +22,13 @@ const OCCASIONS: Record<string, { icon: string; desc: string }> = {
 }
 
 const GENERATED_OUTFITS_CACHE_MS = 5 * 60 * 1000
+const STYLE_PROFILE_KEY = 'catalogg-style-profile'
+
+type WeatherHint = {
+  temperature: number
+  precipitation: number
+  advice: string
+}
 
 export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const [occasion, setOccasion] = useState('')
@@ -30,6 +39,11 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const [actionLoading, setActionLoading] = useState<Record<number, boolean>>({})
   const [actionMessage, setActionMessage] = useState<Record<number, string>>({})
   const [actionType, setActionType] = useState<Record<number, string>>({})
+  const [styleProfile, setStyleProfile] = useState<any>(null)
+  const [weatherHint, setWeatherHint] = useState<WeatherHint | null>(null)
+  const [weatherLoading, setWeatherLoading] = useState(false)
+  const [weatherError, setWeatherError] = useState('')
+  const [occasionMemory, setOccasionMemory] = useState<{ count: number; lastWorn: string | null }>({ count: 0, lastWorn: null })
 
   const cacheKey = user?.id ? `catalogg-generated-outfits:${user.id}` : ''
 
@@ -74,6 +88,87 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
     }
   }, [cacheKey])
 
+  useEffect(() => {
+    try {
+      const savedProfile = window.localStorage.getItem(`${STYLE_PROFILE_KEY}:${user.id}`)
+      setStyleProfile(savedProfile ? JSON.parse(savedProfile) : null)
+    } catch {
+      setStyleProfile(null)
+    }
+  }, [user.id])
+
+  useEffect(() => {
+    if (!occasion) {
+      setOccasionMemory({ count: 0, lastWorn: null })
+      return
+    }
+
+    const loadOccasionMemory = async () => {
+      const { data } = await supabase
+        .from('worn_outfits')
+        .select('created_at')
+        .eq('user_id', user.id)
+        .eq('occasion', occasion)
+        .order('created_at', { ascending: false })
+        .limit(20)
+
+      setOccasionMemory({
+        count: data?.length || 0,
+        lastWorn: data?.[0]?.created_at || null,
+      })
+    }
+
+    loadOccasionMemory()
+  }, [occasion, user.id])
+
+  const getWeatherAdvice = (temperature: number, precipitation: number) => {
+    if (precipitation > 0) return 'Rain is possible. Prefer closed shoes and avoid delicate fabrics.'
+    if (temperature >= 32) return 'It is hot. Prefer breathable fabrics, lighter colors, and fewer layers.'
+    if (temperature <= 18) return 'It is cool. Add warmer layers or heavier textures.'
+    return 'Weather looks mild. Most outfit combinations should work.'
+  }
+
+  const loadWeatherHint = async () => {
+    if (!navigator.geolocation) {
+      setWeatherError('Weather needs location access from your browser.')
+      return
+    }
+
+    setWeatherLoading(true)
+    setWeatherError('')
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      try {
+        const { latitude, longitude } = position.coords
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,precipitation&forecast_days=1`)
+        const data = await res.json()
+        const temperature = Math.round(data?.current?.temperature_2m ?? 0)
+        const precipitation = Number(data?.current?.precipitation ?? 0)
+        setWeatherHint({
+          temperature,
+          precipitation,
+          advice: getWeatherAdvice(temperature, precipitation),
+        })
+      } catch {
+        setWeatherError('Could not load local weather.')
+      } finally {
+        setWeatherLoading(false)
+      }
+    }, () => {
+      setWeatherError('Location permission was not granted.')
+      setWeatherLoading(false)
+    })
+  }
+
+  const buildOccasionContext = () => {
+    const parts = []
+    if (styleProfile?.stylePreferences?.length) parts.push(`Style preferences: ${styleProfile.stylePreferences.join(', ')}.`)
+    if (styleProfile?.fitPreference && styleProfile.fitPreference !== 'No preference') parts.push(`Fit preference: ${styleProfile.fitPreference}.`)
+    if (styleProfile?.colorPreference && styleProfile.colorPreference !== 'No preference') parts.push(`Color preference: ${styleProfile.colorPreference}.`)
+    if (weatherHint?.advice) parts.push(`Weather: ${weatherHint.temperature}C. ${weatherHint.advice}`)
+    if (occasionMemory.count > 0) parts.push(`Avoid repeating recently worn ${occasion} combinations.`)
+    return parts.join(' ')
+  }
+
   const handleGenerate = async () => {
     if (!occasion) return
     setLoading(true)
@@ -87,7 +182,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
       const res = await fetch('/api/generate-outfit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ occasion, userId: user.id }),
+        body: JSON.stringify({ occasion, userId: user.id, occasionDescription: buildOccasionContext() }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -95,7 +190,8 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
         return
       }
       if (data.outfits.length === 0) {
-        setEmptyMessage('No suitable items for this occasion yet. Add or tag a few more pieces.')
+        const smartGap = getSmartGapForOccasion(items, occasion)
+        setEmptyMessage(smartGap || 'No suitable items for this occasion yet. Add or tag a few more pieces.')
         clearCachedOutfits()
         return
       }
@@ -210,9 +306,10 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
           {!loading && emptyMessage && (
             <section className="border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)] flex flex-col items-center justify-center rounded-[1.75rem] px-6 py-14 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f1e8dd] text-[#7a513b]">
-                <span className="material-symbols-outlined text-[28px]">info</span>
+                <span className="material-symbols-outlined text-[28px]">lightbulb</span>
               </div>
-              <p className="mt-5 max-w-md text-sm font-bold leading-7 text-[#5f564e]">{emptyMessage}</p>
+              <p className="mt-5 text-xs font-black uppercase tracking-[0.2em] text-[#9a6b43]">Smart gap</p>
+              <p className="mt-2 max-w-md text-sm font-bold leading-7 text-[#5f564e]">{emptyMessage}</p>
             </section>
           )}
 
@@ -338,6 +435,66 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
             </div>
             <div className="rounded-2xl border border-[#eadfd4] bg-[#fffaf4] px-4 py-3">
               <p className="text-xs font-black uppercase tracking-[0.18em] text-[#9a6b43]">{items.length} items ready</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="grid gap-3 lg:grid-cols-3">
+          <div className="rounded-2xl border border-[#e7ddd3] bg-white p-4 shadow-[0_16px_45px_rgba(53,40,30,0.08)]">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f1e8dd] text-[#7a513b]">
+                <span className="material-symbols-outlined text-[20px]">history</span>
+              </div>
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.16em] text-[#9a6b43]">Outfit memory</p>
+                <p className="mt-1 text-sm font-bold text-[#5f564e]">
+                  {occasion
+                    ? occasionMemory.count > 0
+                      ? `Worn ${occasionMemory.count} ${occasion} look${occasionMemory.count === 1 ? '' : 's'} recently. Last: ${occasionMemory.lastWorn ? new Date(occasionMemory.lastWorn).toLocaleDateString() : 'recently'}.`
+                      : `No recent ${occasion} repeats.`
+                    : 'Select an occasion to check repeats.'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#e7ddd3] bg-white p-4 shadow-[0_16px_45px_rgba(53,40,30,0.08)]">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f1e8dd] text-[#7a513b]">
+                <span className="material-symbols-outlined text-[20px]">person</span>
+              </div>
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.16em] text-[#9a6b43]">Style profile</p>
+                <p className="mt-1 text-sm font-bold text-[#5f564e]">
+                  {styleProfile?.stylePreferences?.length
+                    ? styleProfile.stylePreferences.slice(0, 3).join(', ')
+                    : 'Add preferences in Profile.'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#e7ddd3] bg-white p-4 shadow-[0_16px_45px_rgba(53,40,30,0.08)]">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f1e8dd] text-[#7a513b]">
+                <span className="material-symbols-outlined text-[20px]">partly_cloudy_day</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-black uppercase tracking-[0.16em] text-[#9a6b43]">Weather hint</p>
+                <p className="mt-1 text-sm font-bold leading-6 text-[#5f564e]">
+                  {weatherHint ? `${weatherHint.temperature}C. ${weatherHint.advice}` : weatherError || 'Optional weather-aware styling.'}
+                </p>
+                {!weatherHint && (
+                  <button
+                    type="button"
+                    onClick={loadWeatherHint}
+                    disabled={weatherLoading}
+                    className="mt-2 rounded-lg border border-[#ded3c7] bg-[#fffaf4] px-3 py-1.5 text-xs font-black text-[#5f564e] disabled:opacity-60"
+                  >
+                    {weatherLoading ? 'Checking...' : 'Use local weather'}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </section>

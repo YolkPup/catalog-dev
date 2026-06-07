@@ -136,7 +136,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="flex min-h-screen dark:bg-[#14110f]">
+    <div className="catalogg-dashboard flex min-h-screen bg-[#f7f4ef] text-[#171412] dark:bg-[#14110f] dark:text-[#fffaf4]">
       {/* ========== MOBILE OVERLAY ========== */}
       {isMobileMenuOpen && (
         <div
@@ -205,7 +205,7 @@ export default function Dashboard() {
       {/* ========== MAIN CONTENT ========== */}
       <div className="flex-1 flex flex-col min-h-screen w-full lg:min-w-0">
         {/* ========== MOBILE HEADER ========== */}
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[#fffaf4]/90 backdrop-blur-xl border-b border-[#e7ddd3] shadow-sm">
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[#fffaf4]/90 backdrop-blur-xl border-b border-[#e7ddd3] shadow-sm dark:border-white/10 dark:bg-[#1d1916]/90">
           <button
             onClick={() => {
               setActiveSection('home')
@@ -216,14 +216,14 @@ export default function Dashboard() {
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#14110f] text-[#fffaf4] shadow-sm">
               <span className="material-symbols-outlined text-[18px]">checkroom</span>
             </div>
-            <h1 className="text-base font-extrabold tracking-tight text-[#171412]">Catalogg</h1>
+            <h1 className="text-base font-extrabold tracking-tight text-[#171412] dark:text-[#fffaf4]">Catalogg</h1>
           </button>
 
           <div className="flex items-center gap-1">
             <ThemeToggle />
             <button
               onClick={() => setIsMobileMenuOpen(true)}
-              className="p-2 -mr-2 text-[#756b63] rounded-lg hover:bg-[#f1e8dd]"
+              className="p-2 -mr-2 text-[#756b63] rounded-lg hover:bg-[#f1e8dd] dark:text-[#c8bfb5] dark:hover:bg-white/10"
             >
               <span className="material-symbols-outlined">menu</span>
             </button>

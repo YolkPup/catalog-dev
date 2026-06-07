@@ -8,6 +8,11 @@ interface ProfileSectionProps {
   user: any
 }
 
+const STYLE_OPTIONS = ['Minimal', 'Classic', 'Streetwear', 'Ethnic', 'Formal', 'Bold Colors', 'Soft Neutrals', 'Athleisure']
+const FIT_OPTIONS = ['Tailored', 'Relaxed', 'Oversized', 'Body-skimming', 'No preference']
+const COLOR_OPTIONS = ['Neutrals', 'Earth tones', 'Dark colors', 'Pastels', 'Bright colors', 'No preference']
+const STYLE_PROFILE_KEY = 'catalogg-style-profile'
+
 export default function ProfileSection({ user }: ProfileSectionProps) {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -20,6 +25,9 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
   const [dateOfBirth, setDateOfBirth] = useState('')
   const [location, setLocation] = useState('')
   const [subscription, setSubscription] = useState<any>(null)
+  const [stylePreferences, setStylePreferences] = useState<string[]>([])
+  const [fitPreference, setFitPreference] = useState('No preference')
+  const [colorPreference, setColorPreference] = useState('No preference')
 
   const planLimits = {
     free: { classifications: 10, generations: 10 },
@@ -53,6 +61,20 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
       setEmail(user.email || '')
     }
 
+    try {
+      const savedStyleProfile = window.localStorage.getItem(`${STYLE_PROFILE_KEY}:${user.id}`)
+      if (savedStyleProfile) {
+        const parsed = JSON.parse(savedStyleProfile)
+        setStylePreferences(Array.isArray(parsed.stylePreferences) ? parsed.stylePreferences : [])
+        setFitPreference(parsed.fitPreference || 'No preference')
+        setColorPreference(parsed.colorPreference || 'No preference')
+      }
+    } catch {
+      setStylePreferences([])
+      setFitPreference('No preference')
+      setColorPreference('No preference')
+    }
+
     // Fetch subscription data
     const { data: subData } = await supabase
       .from('subscriptions')
@@ -84,10 +106,21 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
     if (error) {
       setMessage('Error saving profile: ' + error.message)
     } else {
+      window.localStorage.setItem(`${STYLE_PROFILE_KEY}:${user.id}`, JSON.stringify({
+        stylePreferences,
+        fitPreference,
+        colorPreference,
+      }))
       setMessage('Profile saved successfully!')
       setTimeout(() => setMessage(''), 3000)
     }
     setSaving(false)
+  }
+
+  const toggleStylePreference = (style: string) => {
+    setStylePreferences(prev =>
+      prev.includes(style) ? prev.filter(item => item !== style) : [...prev, style]
+    )
   }
 
   const handleLogout = async () => {
@@ -170,6 +203,52 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
             <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Location</label>
             <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, Country"
               className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]" />
+          </div>
+        </div>
+
+        <div className="rounded-[1.5rem] border border-[#e7ddd3] bg-white p-5 shadow-[0_16px_45px_rgba(53,40,30,0.08)] space-y-5">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-[#9a6b43]">Style profile</p>
+            <h3 className="mt-1 text-xl font-black tracking-tight">Personal styling signals</h3>
+            <p className="mt-2 text-sm font-medium leading-6 text-[#756b63]">
+              These preferences help Catalogg steer outfit generation toward your taste.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-2">Preferred styles</label>
+            <div className="flex flex-wrap gap-2">
+              {STYLE_OPTIONS.map(style => (
+                <button
+                  key={style}
+                  type="button"
+                  onClick={() => toggleStylePreference(style)}
+                  className={`rounded-full px-3 py-2 text-xs font-bold transition-all ${stylePreferences.includes(style)
+                    ? 'bg-[#14110f] text-[#fffaf4]'
+                    : 'border border-[#eadfd4] bg-[#fffaf4] text-[#5f564e] hover:bg-[#f4ece3]'
+                    }`}
+                >
+                  {style}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Fit direction</label>
+              <select value={fitPreference} onChange={(e) => setFitPreference(e.target.value)}
+                className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]">
+                {FIT_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Color direction</label>
+              <select value={colorPreference} onChange={(e) => setColorPreference(e.target.value)}
+                className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]">
+                {COLOR_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+              </select>
+            </div>
           </div>
         </div>
 

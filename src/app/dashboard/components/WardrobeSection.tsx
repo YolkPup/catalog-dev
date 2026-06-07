@@ -29,6 +29,8 @@ export default function WardrobeSection({
   const [saving, setSaving] = useState(false)
   const [classifying, setClassifying] = useState(false)
   const [aiTags, setAiTags] = useState<any>(null)
+  const [formError, setFormError] = useState('')
+  const [multiItemWarning, setMultiItemWarning] = useState<any[]>([])
 
   // Drawer state
   const [showDrawer, setShowDrawer] = useState(false)
@@ -42,6 +44,12 @@ export default function WardrobeSection({
       }
     }
   }, [cameraStream])
+
+  useEffect(() => {
+    if (showCamera && cameraStream && videoRef.current) {
+      videoRef.current.srcObject = cameraStream
+    }
+  }, [showCamera, cameraStream])
 
   // Auto-open modal from parent
   useEffect(() => {
@@ -68,14 +76,139 @@ export default function WardrobeSection({
 
   const OCCASION_OPTIONS = [
     'Work', 'Casual', 'Date Night', 'Formal Event',
-    'Gym/Active', 'Party', 'Vacation', 'Interview'
+    'Ethnic', 'Gym/Active', 'Party', 'Vacation', 'Interview'
   ]
 
   const toggleOccasion = (occ: string) => {
+    setFormError('')
     setSelectedOccasions(prev =>
       prev.includes(occ) ? prev.filter(o => o !== occ) : [...prev, occ]
     )
   }
+
+  const capitalize = (value: string) => value ? value.charAt(0).toUpperCase() + value.slice(1) : ''
+
+  const normalizeCategory = (value?: string) => {
+    const category = (value || '').toLowerCase().trim()
+    return category || 'other'
+  }
+
+  const normalizeSleeveLength = (value?: string) => {
+    return (value || 'short-sleeve').replace('-sleeve', '')
+  }
+
+  const safeFileNamePart = (value?: string) => {
+    return (value || 'item').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item'
+  }
+
+  const normalizeSearchToken = (token: string) => {
+    const clean = token.toLowerCase().replace(/[^a-z0-9/]+/g, '')
+    if (clean.length > 3 && clean.endsWith('s')) return clean.slice(0, -1)
+    return clean
+  }
+
+  const searchableTextForItem = (item: any) => {
+    return [
+      item.subcategory,
+      item.category,
+      item.type,
+      item.color,
+      item.style,
+      item.occasion,
+      item.details,
+      item.material,
+      item.pattern,
+      item.fit,
+    ].filter(Boolean).join(' ').toLowerCase()
+  }
+
+  const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
+
+  const fallbackBBoxForItem = (item: any, index: number, total: number) => {
+    const type = (item?.type || '').toLowerCase()
+    if (type === 'bottom') return { x: 0.08, y: 0.43, width: 0.84, height: 0.52 }
+    if (type === 'shoes') return { x: 0.12, y: 0.72, width: 0.76, height: 0.24 }
+    if (type === 'dress') return { x: 0.12, y: 0.1, width: 0.76, height: 0.82 }
+    if (type === 'accessory') return { x: 0.18, y: 0.18, width: 0.64, height: 0.64 }
+    if (type === 'sweaters' || type === 'top') return { x: 0.1, y: 0.08, width: 0.8, height: 0.52 }
+
+    const sliceWidth = 1 / Math.max(total, 1)
+    return { x: sliceWidth * index, y: 0.08, width: sliceWidth, height: 0.84 }
+  }
+
+  const getNormalizedBBox = (item: any, index: number, total: number) => {
+    const raw = item?.bbox
+    const bbox = raw &&
+      Number.isFinite(raw.x) &&
+      Number.isFinite(raw.y) &&
+      Number.isFinite(raw.width) &&
+      Number.isFinite(raw.height) &&
+      raw.width > 0 &&
+      raw.height > 0
+      ? raw
+      : fallbackBBoxForItem(item, index, total)
+
+    const padding = 0.06
+    const x = clamp(bbox.x - padding, 0, 1)
+    const y = clamp(bbox.y - padding, 0, 1)
+    const right = clamp(bbox.x + bbox.width + padding, 0, 1)
+    const bottom = clamp(bbox.y + bbox.height + padding, 0, 1)
+
+    return {
+      x,
+      y,
+      width: clamp(right - x, 0.08, 1),
+      height: clamp(bottom - y, 0.08, 1),
+    }
+  }
+
+  const cropDetectedItem = async (sourceFile: File, item: any, index: number, total: number) => {
+    const bitmap = await createImageBitmap(sourceFile)
+    const bbox = getNormalizedBBox(item, index, total)
+    const sx = Math.round(bbox.x * bitmap.width)
+    const sy = Math.round(bbox.y * bitmap.height)
+    const sw = Math.max(1, Math.round(bbox.width * bitmap.width))
+    const sh = Math.max(1, Math.round(bbox.height * bitmap.height))
+    const maxSide = 1400
+    const scale = Math.min(1, maxSide / Math.max(sw, sh))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(sw * scale))
+    canvas.height = Math.max(1, Math.round(sh * scale))
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Could not prepare item crop')
+
+    ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
+    bitmap.close?.()
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((result) => {
+        if (result) resolve(result)
+        else reject(new Error('Could not crop detected item'))
+      }, 'image/jpeg', 0.9)
+    })
+
+    return new File([blob], `${safeFileNamePart(item?.subcategory || item?.type)}-${index + 1}.jpg`, { type: 'image/jpeg' })
+  }
+
+  const buildClothingRow = (item: any, filePath: string) => ({
+    user_id: user.id,
+    image_url: filePath,
+    type: item.type || 'top',
+    subcategory: item.subcategory || item.type || 'clothing item',
+    style: item.style || 'casual',
+    color: item.color || 'unknown',
+    season: item.season || 'all-season',
+    pattern: item.pattern || 'solid',
+    gender: item.gender || aiTags?.gender || 'unisex',
+    fit: item.fit || 'regular',
+    material: item.material || 'cotton',
+    neckline: item.neckline || 'round',
+    sleeve_length: normalizeSleeveLength(item.sleeveLength),
+    category: normalizeCategory(item.category || item.type),
+    occasion: selectedOccasions.join(','),
+    details: item.details || 'solid',
+    is_favourite: false,
+  })
 
   const [editingItem, setEditingItem] = useState<any>(null)
   const [deletingItemId, setDeletingItemId] = useState<string | null>(null)
@@ -89,6 +222,8 @@ export default function WardrobeSection({
     setGender('')
     setSeason('')
     setSelectedOccasions([])
+    setFormError('')
+    setMultiItemWarning([])
     setFile(null)
     setPreviewUrl(null)
     setAiTags(null)
@@ -111,7 +246,6 @@ export default function WardrobeSection({
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
       setCameraStream(stream)
       setShowCamera(true)
-      if (videoRef.current) videoRef.current.srcObject = stream
     } catch (err) {
       console.error('Camera error:', err)
       alert('Could not access camera')
@@ -145,10 +279,25 @@ export default function WardrobeSection({
     }
 
     const attributes = await classifyRes.json()
+
+    if (attributes.multipleItems) {
+      await supabase.storage.from('wardrobe').remove([filePath])
+      const detectedItems = Array.isArray(attributes.detectedItems) && attributes.detectedItems.length > 0
+        ? attributes.detectedItems
+        : [{ ...attributes, bbox: undefined }]
+      setAiTags(attributes)
+      setCategory('')
+      setColor('')
+      setMultiItemWarning(detectedItems)
+      setFormError('')
+      setClassifying(false)
+      return
+    }
+
     setAiTags({ ...attributes, _filePath: filePath })
-    const cap = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : ''
-    setCategory(cap(attributes.category || attributes.type || 'other'))
-    setColor(cap(attributes.color || ''))
+    setMultiItemWarning([])
+    setCategory(capitalize(attributes.category || attributes.type || 'other'))
+    setColor(capitalize(attributes.color || ''))
     setClassifying(false)
   }
 
@@ -184,12 +333,19 @@ export default function WardrobeSection({
     if (selectedFile) {
       setFile(selectedFile)
       setPreviewUrl(URL.createObjectURL(selectedFile))
+      setFormError('')
+      setMultiItemWarning([])
       classifyImage(selectedFile)
     }
   }
 
   const openEditModal = (item: any) => {
     setEditingItem(item)
+    setFormError('')
+    setMultiItemWarning([])
+    setFile(null)
+    setPreviewUrl(null)
+    setAiTags(null)
     setCategory(item.category || '')
     setColor(item.color || '')
     setGender(item.gender || '')
@@ -266,6 +422,13 @@ export default function WardrobeSection({
 
   const handleSave = async () => {
     if (!user) return
+    setFormError('')
+
+    if (selectedOccasions.length === 0) {
+      setFormError('Select at least one occasion before saving this item.')
+      return
+    }
+
     setSaving(true)
 
     // UPDATE MODE
@@ -280,6 +443,42 @@ export default function WardrobeSection({
       resetForm()
       setShowModal(false)
       setSaving(false)
+      return
+    }
+
+    if (multiItemWarning.length > 0) {
+      if (!file) { alert('Select image'); setSaving(false); return }
+
+      const uploadedPaths: string[] = []
+      try {
+        const rows = []
+
+        for (let index = 0; index < multiItemWarning.length; index += 1) {
+          const detectedItem = multiItemWarning[index]
+          const croppedFile = await cropDetectedItem(file, detectedItem, index, multiItemWarning.length)
+          const compressed = await compressImage(croppedFile)
+          const filePath = `${user.id}/${Date.now()}-${index + 1}-${safeFileNamePart(detectedItem?.subcategory || detectedItem?.type)}.jpg`
+          const { error: uploadError } = await supabase.storage.from('wardrobe').upload(filePath, compressed)
+          if (uploadError) throw uploadError
+
+          uploadedPaths.push(filePath)
+          rows.push(buildClothingRow(detectedItem, filePath))
+        }
+
+        const { error: dbError } = await supabase.from('clothing_items').insert(rows)
+        if (dbError) throw dbError
+
+        await fetchItems()
+        resetForm()
+        setShowModal(false)
+        setSaving(false)
+      } catch (error: any) {
+        if (uploadedPaths.length > 0) {
+          await supabase.storage.from('wardrobe').remove(uploadedPaths)
+        }
+        setFormError(error?.message || 'Could not save detected items. Try cropping the photo manually and upload again.')
+        setSaving(false)
+      }
       return
     }
 
@@ -304,9 +503,7 @@ export default function WardrobeSection({
       neckline: attributes.neckline || 'round',
       sleeve_length: attributes.sleeveLength || 'short',
       category: category || attributes.category || attributes.type || 'other',
-      occasion: selectedOccasions.length > 0
-        ? selectedOccasions.join(',')
-        : (attributes.occasion || 'casual'),
+      occasion: selectedOccasions.join(','),
       details: attributes.details || 'solid',
       is_favourite: false,
     })
@@ -341,15 +538,16 @@ export default function WardrobeSection({
 
   // Apply search
   if (searchQuery.trim()) {
-    const q = searchQuery.toLowerCase()
-    filteredItems = filteredItems.filter(item =>
-      (item.subcategory || '').toLowerCase().includes(q) ||
-      (item.category || '').toLowerCase().includes(q) ||
-      (item.type || '').toLowerCase().includes(q) ||
-      (item.color || '').toLowerCase().includes(q) ||
-      (item.style || '').toLowerCase().includes(q) ||
-      (item.occasion || '').toLowerCase().includes(q)
-    )
+    const ignored = new Set(['for', 'with', 'and', 'the', 'a', 'an', 'my', 'show', 'me'])
+    const tokens = searchQuery
+      .split(/\s+/)
+      .map(normalizeSearchToken)
+      .filter(token => token && !ignored.has(token))
+
+    filteredItems = filteredItems.filter(item => {
+      const text = searchableTextForItem(item)
+      return tokens.every(token => text.includes(token))
+    })
   }
 
   // Apply filter dropdowns
@@ -420,7 +618,7 @@ export default function WardrobeSection({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search items..."
+              placeholder="Try: black tops for work"
               className="relative h-12 w-full rounded-xl border border-[#ded3c7] bg-[#fffaf4] pl-12 pr-10 text-sm font-medium text-[#332b25] transition-all placeholder:text-[#8a7d70] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10"
             />
             {searchQuery && (
@@ -624,7 +822,7 @@ export default function WardrobeSection({
           <span className="material-symbols-outlined absolute left-4 top-1/2 z-10 -translate-y-1/2 text-xl text-[#8a7d70] transition-colors group-focus-within:text-[#14110f]">search</span>
           <input
             type="text"
-            placeholder="Search all items..."
+            placeholder="Search: black tops for work"
             onClick={() => { setViewMode('items'); setSelectedCategory('') }}
             readOnly
             className="relative h-12 w-full cursor-pointer rounded-xl border border-[#ded3c7] bg-[#fffaf4] pl-12 pr-4 text-sm font-medium text-[#332b25] transition-all placeholder:text-[#8a7d70] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10"
@@ -645,12 +843,11 @@ export default function WardrobeSection({
           bottom: { icon: 'styler', bg: 'bg-[#eadfd4] text-[#5f564e]' },
           sweaters: { icon: 'apparel', bg: 'bg-[#f1e8dd] text-[#7a513b]' },
           shoes: { icon: 'steps', bg: 'bg-[#eadfd4] text-[#5f564e]' },
-          accessories: { icon: 'watch', bg: 'bg-[#f1e8dd] text-[#7a513b]' },
           dresses: { icon: 'checkroom', bg: 'bg-[#eadfd4] text-[#5f564e]' },
           ethnic: { icon: 'diversity_3', bg: 'bg-[#f1e8dd] text-[#7a513b]' },
         }
-        const FIXED = ['top', 'bottom', 'sweaters', 'shoes', 'accessories']
-        const HIDDEN = ['outerwear', 'activewear']
+        const FIXED = ['top', 'bottom', 'sweaters', 'shoes', 'ethnic']
+        const HIDDEN = ['outerwear', 'activewear', 'accessory', 'accessories']
         const list = FIXED.map(c => ({ type: c, count: (categories[c] || []).length }))
         Object.keys(categories).forEach(c => { if (!FIXED.includes(c) && !HIDDEN.includes(c)) list.push({ type: c, count: categories[c].length }) })
 
@@ -834,7 +1031,7 @@ export default function WardrobeSection({
             <div className="relative overflow-hidden rounded-2xl border border-[#eadfd4] bg-[#f4ece3]">
               <img src={previewUrl || editingItem?.signedUrl} alt="Preview" className="w-full h-64 object-cover" />
               {!editingItem && (
-                <button type="button" onClick={() => { setFile(null); setPreviewUrl(null); setAiTags(null) }}
+                <button type="button" onClick={() => { setFile(null); setPreviewUrl(null); setAiTags(null); setMultiItemWarning([]); setFormError('') }}
                   className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#14110f]/70 text-[#fffaf4] backdrop-blur-sm">
                   <span className="material-symbols-outlined text-sm">close</span>
                 </button>
@@ -852,27 +1049,31 @@ export default function WardrobeSection({
             </div>
           )}
 
-          {/* Editable fields */}
-          <div className="flex items-center gap-2 pt-2">
-            <span className="material-symbols-outlined text-xl text-[#7a513b]">temp_preferences_custom</span>
-            <h3 className="text-base font-black">{editingItem ? 'Details' : (aiTags ? 'Edit Details' : 'Details')}</h3>
-          </div>
+          {multiItemWarning.length === 0 && (
+            <>
+              {/* Editable fields */}
+              <div className="flex items-center gap-2 pt-2">
+                <span className="material-symbols-outlined text-xl text-[#7a513b]">temp_preferences_custom</span>
+                <h3 className="text-base font-black">{editingItem ? 'Details' : (aiTags ? 'Edit Details' : 'Details')}</h3>
+              </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1.5 block px-1 text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70]">Category</label>
-              <input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Tops"
-                className="h-12 w-full rounded-xl border border-[#ded3c7] bg-[#fffaf4] px-4 text-sm capitalize text-[#332b25] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10" />
-            </div>
-            <div>
-              <label className="mb-1.5 block px-1 text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70]">Color</label>
-              <input value={color} onChange={(e) => setColor(e.target.value)} placeholder="e.g. Navy"
-                className="h-12 w-full rounded-xl border border-[#ded3c7] bg-[#fffaf4] px-4 text-sm capitalize text-[#332b25] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10" />
-            </div>
-          </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1.5 block px-1 text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70]">Category</label>
+                  <input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Tops"
+                    className="h-12 w-full rounded-xl border border-[#ded3c7] bg-[#fffaf4] px-4 text-sm capitalize text-[#332b25] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10" />
+                </div>
+                <div>
+                  <label className="mb-1.5 block px-1 text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70]">Color</label>
+                  <input value={color} onChange={(e) => setColor(e.target.value)} placeholder="e.g. Navy"
+                    className="h-12 w-full rounded-xl border border-[#ded3c7] bg-[#fffaf4] px-4 text-sm capitalize text-[#332b25] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10" />
+                </div>
+              </div>
+            </>
+          )}
 
           {/* AI Tags Display */}
-          {aiTags && !editingItem && (
+          {aiTags && !editingItem && multiItemWarning.length === 0 && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-xl text-emerald-600">check_circle</span>
@@ -900,7 +1101,10 @@ export default function WardrobeSection({
 
           {/* Occasion tags */}
           <div>
-            <label className="mb-2 block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70]">Suitable Occasions</label>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70]">Suitable Occasions</label>
+              <span className="rounded-full bg-[#14110f] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#fffaf4]">Required</span>
+            </div>
             <div className="flex flex-wrap gap-2">
               {OCCASION_OPTIONS.map(occ => (
                 <button key={occ} type="button" onClick={() => toggleOccasion(occ)}
@@ -909,19 +1113,45 @@ export default function WardrobeSection({
                 </button>
               ))}
             </div>
-            {selectedOccasions.length === 0 && <p className="mt-2 text-xs font-medium text-[#8a7d70]">AI will auto-tag if none selected</p>}
+            {selectedOccasions.length === 0 && <p className="mt-2 text-xs font-medium text-[#8a7d70]">Choose where this item can be worn so outfit generation stays accurate.</p>}
           </div>
+
+          {formError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-bold text-red-700">
+              {formError}
+            </div>
+          )}
+
+          {multiItemWarning.length > 0 && (
+            <div className="rounded-2xl border border-[#eadfd4] bg-[#fffaf4] p-4">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="material-symbols-outlined text-[20px] text-[#7a513b]">splitscreen</span>
+                <h3 className="text-sm font-black text-[#171412]">Detected multiple items</h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {multiItemWarning.map((item, index) => (
+                  <span key={`${item?.subcategory || 'item'}-${index}`} className="rounded-full border border-[#eadfd4] bg-white px-3 py-1.5 text-xs font-bold capitalize text-[#5f564e]">
+                    {[item?.color, item?.subcategory || item?.type].filter(Boolean).join(' ')}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-3 text-xs font-medium leading-5 text-[#756b63]">
+                Select occasions, then Catalogg will crop and save each piece as a separate wardrobe item.
+              </p>
+            </div>
+          )}
 
           <div className="flex gap-3 pt-2">
             <button onClick={() => { resetForm(); setShowModal(false) }}
               className={`flex-1 rounded-xl py-3.5 font-bold ${subtleButton}`}>
               Cancel
             </button>
-            <button onClick={handleSave} disabled={saving || classifying}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3.5 font-bold disabled:opacity-50 ${primaryButton}`}>
+            <button onClick={handleSave} disabled={saving || classifying || selectedOccasions.length === 0}
+              className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3.5 font-bold disabled:cursor-not-allowed disabled:bg-[#d8d0c7] disabled:text-[#8a7d70] disabled:shadow-none ${selectedOccasions.length === 0 ? '' : primaryButton}`}>
               {saving ? <span className="pulse-soft">Saving...</span>
                 : classifying ? <span className="pulse-soft">Classifying...</span>
                   : editingItem ? 'Update'
+                    : multiItemWarning.length > 0 ? `Save ${multiItemWarning.length} Items`
                     : 'Save'}
             </button>
           </div>

@@ -33,6 +33,24 @@ Analyze this clothing item image thoroughly. Provide detailed, accurate tags.
 Return STRICT JSON with these exact fields:
 
 {
+  "multipleItems": true/false,
+  "detectedItems": [
+    {
+      "type": "top | bottom | sweaters | shoes | dress | accessory",
+      "subcategory": "specific garment name",
+      "style": "casual | formal | business | professional | sporty | athletic | party | ethnic | bohemian | vintage | streetwear | minimalist",
+      "color": "dominant color",
+      "season": "summer | winter | spring | autumn | all-season | transitional",
+      "pattern": "solid | striped | plaid | floral | geometric | abstract | paisley | polka-dot | camouflage | tie-dye | embroidered | textured",
+      "gender": "male | female | unisex | gender-neutral",
+      "fit": "slim | skinny | regular | relaxed | loose | oversized | baggy | tailored | semi-fitted",
+      "material": "cotton | silk | linen | wool | cashmere | denim | leather | suede | polyester | nylon | velvet | satin | chiffon | corduroy | spandex | blend | canvas",
+      "neckline": "round | v-neck | scoop-neck | collared | button-down | henley | halter | boat-neck | cowl | sweetheart | high-neck | hooded",
+      "sleeveLength": "sleeveless | cap-sleeve | short-sleeve | 3/4-sleeve | long-sleeve | extra-long-sleeve | raglan",
+      "details": "distressed | washed | faded | printed | embroidered | sequined | beaded | patched | ripped | acid-wash | stone-wash | pleated | ruffled | layered | asymmetrical",
+      "bbox": { "x": 0.1, "y": 0.2, "width": 0.4, "height": 0.5 }
+    }
+  ],
   "type": "top | bottom | sweaters | shoes | dress | accessory",
   "subcategory": "specific item name like 'crew-neck t-shirt', 'slim-fit jeans', 'leather Chelsea boots', 'pullover hoodie', 'cable-knit sweater', 'wool blazer', 'silk midi skirt'",
   "style": "casual | formal | business | professional | sporty | athletic | party | ethnic | bohemian | vintage | streetwear | minimalist",
@@ -47,6 +65,16 @@ Return STRICT JSON with these exact fields:
   "occasion": "comma-separated list from EXACTLY these options: Work, Casual, Date Night, Formal Event, Gym/Active, Party, Vacation, Interview",
   "details": "distressed | washed | faded | printed | embroidered | sequined | beaded | patched | ripped | acid-wash | stone-wash | pleated | ruffled | layered | asymmetrical"
 }
+
+MULTI-ITEM RULES:
+- If the image clearly contains more than one separate wardrobe item, set "multipleItems": true.
+- Examples: a shirt and pant together, a full outfit laid flat, a model wearing top + bottom, shoes plus pants, multiple garments in one frame.
+- Fill "detectedItems" with each visible item you can identify.
+- For every detected item, include the same detailed fields as the main item plus a "bbox".
+- "bbox" is a normalized bounding box around that garment only, relative to the full image: x, y, width, height are numbers from 0 to 1.
+- Make each bbox tight around the garment, not the full person or whole outfit. If uncertain, approximate.
+- Still choose the most visually dominant garment for the main fields, but mark multipleItems true.
+- If the image contains one garment only, set "multipleItems": false and detectedItems to [].
 
 COLOR RULES - CRITICALLY IMPORTANT:
 - Look at the ACTUAL pixels of the main fabric. Do NOT guess or default to "navy blue".
@@ -106,6 +134,8 @@ Consider the overall look and details to determine the most appropriate tags.
 
     // Default values for all fields to ensure consistency
     return {
+      multipleItems: Boolean(result.multipleItems),
+      detectedItems: Array.isArray(result.detectedItems) ? result.detectedItems : [],
       type: result.type || 'top',
       subcategory: result.subcategory || 'unknown',
       style: result.style || 'casual',

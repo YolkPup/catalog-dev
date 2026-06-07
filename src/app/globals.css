@@ -21,6 +21,8 @@
   --surface-strong: #251f1b;
   --line: rgba(255,250,244,0.1);
   --muted: #b4aaa0;
+  --primary: #fffaf4;
+  --primary-light: rgba(255,250,244,0.1);
 }
 
 @theme inline {
@@ -39,6 +41,75 @@ body {
   font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: geometricPrecision;
+}
+
+.catalogg-dashboard {
+  color-scheme: light;
+}
+
+.dark .catalogg-dashboard {
+  color-scheme: dark;
+}
+
+.dark .catalogg-dashboard [class*="bg-white"],
+.dark .catalogg-dashboard [class*="bg-[#fffaf4]"],
+.dark .catalogg-dashboard [class*="bg-[#f7f4ef]"] {
+  background-color: #1d1916 !important;
+}
+
+.dark .catalogg-dashboard [class*="bg-[#f4ece3]"],
+.dark .catalogg-dashboard [class*="bg-[#f1e8dd]"],
+.dark .catalogg-dashboard [class*="bg-[#eadfd4]"] {
+  background-color: rgba(255, 250, 244, 0.08) !important;
+}
+
+.dark .catalogg-dashboard [class*="bg-[#14110f]"] {
+  background-color: #fffaf4 !important;
+  color: #14110f !important;
+}
+
+.dark .catalogg-dashboard [class*="text-[#171412]"],
+.dark .catalogg-dashboard [class*="text-[#332b25]"] {
+  color: #fffaf4 !important;
+}
+
+.dark .catalogg-dashboard [class*="text-[#756b63]"],
+.dark .catalogg-dashboard [class*="text-[#5f564e]"],
+.dark .catalogg-dashboard [class*="text-[#8a7d70]"] {
+  color: #c8bfb5 !important;
+}
+
+.dark .catalogg-dashboard [class*="text-[#7a513b]"],
+.dark .catalogg-dashboard [class*="text-[#9a6b43]"] {
+  color: #d5b780 !important;
+}
+
+.dark .catalogg-dashboard [class*="border-[#e7ddd3]"],
+.dark .catalogg-dashboard [class*="border-[#eadfd4]"],
+.dark .catalogg-dashboard [class*="border-[#ded3c7]"],
+.dark .catalogg-dashboard [class*="border-[#cdbdac]"] {
+  border-color: rgba(255, 250, 244, 0.12) !important;
+}
+
+.dark .catalogg-dashboard input,
+.dark .catalogg-dashboard select,
+.dark .catalogg-dashboard textarea {
+  background-color: rgba(255, 250, 244, 0.08) !important;
+  border-color: rgba(255, 250, 244, 0.14) !important;
+  color: #fffaf4 !important;
+}
+
+.dark .catalogg-dashboard input::placeholder,
+.dark .catalogg-dashboard textarea::placeholder {
+  color: #9f968d !important;
+}
+
+.dark .catalogg-dashboard [class*="shadow-"] {
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.22) !important;
+}
+
+.dark .catalogg-dashboard .material-symbols-outlined {
+  color: inherit;
 }
 
 /* Material Symbols */
