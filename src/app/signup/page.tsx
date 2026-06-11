@@ -126,7 +126,7 @@ export default function Signup() {
                     <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
                     <input
                       type="text"
-                      value={fullName}
+                      value={fullName ?? ''}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="John Doe"
                       className="w-full h-13 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-gray-900 placeholder:text-gray-400 text-base focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f] transition-all"
@@ -136,7 +136,7 @@ export default function Signup() {
                     <label className="block text-sm font-semibold text-gray-700 mb-2">Phone</label>
                     <input
                       type="tel"
-                      value={phone}
+                      value={phone ?? ''}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+91 XXXXX"
                       className="w-full h-13 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-gray-900 placeholder:text-gray-400 text-base focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f] transition-all"
@@ -147,7 +147,7 @@ export default function Signup() {
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Email</label>
                   <input
                     type="email"
-                    value={email}
+                    value={email ?? ''}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     className="w-full h-13 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-gray-900 placeholder:text-gray-400 text-base focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f] transition-all"
@@ -157,7 +157,7 @@ export default function Signup() {
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
                   <input
                     type="password"
-                    value={password}
+                    value={password ?? ''}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Min 6 characters"
                     onKeyDown={(e) => e.key === 'Enter' && handleSignup()}

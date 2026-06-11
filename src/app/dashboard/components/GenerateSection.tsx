@@ -22,6 +22,7 @@ const OCCASIONS: Record<string, { icon: string; desc: string }> = {
 }
 
 const GENERATED_OUTFITS_CACHE_MS = 5 * 60 * 1000
+const GENERATED_OUTFITS_CACHE_VERSION = 3
 const STYLE_PROFILE_KEY = 'catalogg-style-profile'
 
 type WeatherHint = {
@@ -40,9 +41,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const [actionMessage, setActionMessage] = useState<Record<number, string>>({})
   const [actionType, setActionType] = useState<Record<number, string>>({})
   const [styleProfile, setStyleProfile] = useState<any>(null)
-  const [weatherHint, setWeatherHint] = useState<WeatherHint | null>(null)
-  const [weatherLoading, setWeatherLoading] = useState(false)
-  const [weatherError, setWeatherError] = useState('')
+  const [weatherHint] = useState<WeatherHint | null>(null)
   const [occasionMemory, setOccasionMemory] = useState<{ count: number; lastWorn: string | null }>({ count: 0, lastWorn: null })
 
   const cacheKey = user?.id ? `catalogg-generated-outfits:${user.id}` : ''
@@ -50,6 +49,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const cacheGeneratedOutfits = (nextOccasion: string, nextOutfits: any[]) => {
     if (!cacheKey || typeof window === 'undefined') return
     window.sessionStorage.setItem(cacheKey, JSON.stringify({
+      version: GENERATED_OUTFITS_CACHE_VERSION,
       occasion: nextOccasion,
       outfits: nextOutfits,
       createdAt: Date.now(),
@@ -71,8 +71,9 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
       const cached = JSON.parse(raw)
       const isFresh = cached?.createdAt && Date.now() - cached.createdAt <= GENERATED_OUTFITS_CACHE_MS
       const hasOutfits = Array.isArray(cached?.outfits) && cached.outfits.length > 0
+      const isCurrentVersion = cached?.version === GENERATED_OUTFITS_CACHE_VERSION
 
-      if (!isFresh || !hasOutfits) {
+      if (!isFresh || !hasOutfits || !isCurrentVersion) {
         window.sessionStorage.removeItem(cacheKey)
         return
       }
@@ -121,44 +122,6 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
     loadOccasionMemory()
   }, [occasion, user.id])
 
-  const getWeatherAdvice = (temperature: number, precipitation: number) => {
-    if (precipitation > 0) return 'Rain is possible. Prefer closed shoes and avoid delicate fabrics.'
-    if (temperature >= 32) return 'It is hot. Prefer breathable fabrics, lighter colors, and fewer layers.'
-    if (temperature <= 18) return 'It is cool. Add warmer layers or heavier textures.'
-    return 'Weather looks mild. Most outfit combinations should work.'
-  }
-
-  const loadWeatherHint = async () => {
-    if (!navigator.geolocation) {
-      setWeatherError('Weather needs location access from your browser.')
-      return
-    }
-
-    setWeatherLoading(true)
-    setWeatherError('')
-    navigator.geolocation.getCurrentPosition(async (position) => {
-      try {
-        const { latitude, longitude } = position.coords
-        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,precipitation&forecast_days=1`)
-        const data = await res.json()
-        const temperature = Math.round(data?.current?.temperature_2m ?? 0)
-        const precipitation = Number(data?.current?.precipitation ?? 0)
-        setWeatherHint({
-          temperature,
-          precipitation,
-          advice: getWeatherAdvice(temperature, precipitation),
-        })
-      } catch {
-        setWeatherError('Could not load local weather.')
-      } finally {
-        setWeatherLoading(false)
-      }
-    }, () => {
-      setWeatherError('Location permission was not granted.')
-      setWeatherLoading(false)
-    })
-  }
-
   const buildOccasionContext = () => {
     const parts = []
     if (styleProfile?.stylePreferences?.length) parts.push(`Style preferences: ${styleProfile.stylePreferences.join(', ')}.`)
@@ -186,19 +149,19 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
       })
       const data = await res.json()
       if (!res.ok) {
-        setEmptyMessage(data.error || 'Generation failed. Please try again.')
+        setEmptyMessage(data.error || 'We could not generate outfits right now. Please try again.')
         return
       }
       if (data.outfits.length === 0) {
         const smartGap = getSmartGapForOccasion(items, occasion)
-        setEmptyMessage(smartGap || 'No suitable items for this occasion yet. Add or tag a few more pieces.')
+        setEmptyMessage(smartGap || 'No suitable items are ready for this occasion yet. Add or tag a few more pieces.')
         clearCachedOutfits()
         return
       }
       setOutfits(data.outfits)
       cacheGeneratedOutfits(occasion, data.outfits)
     } catch {
-      setEmptyMessage('Network error. Please try again.')
+      setEmptyMessage('Connection issue. Please check your network and try again.')
     } finally {
       setLoading(false)
     }
@@ -269,10 +232,10 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
           <section className="border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)] rounded-[1.75rem] p-5 sm:p-7">
             <button
               onClick={() => { clearCachedOutfits(); setShowResults(false); setOutfits([]); setOccasion('') }}
-              className="mb-5 inline-flex items-center gap-2 rounded-xl border border-[#ded3c7] bg-[#fffaf4] px-3 py-2 text-sm font-extrabold text-[#5f564e]"
+              className="mb-5 inline-flex items-center gap-2 rounded-xl border border-[#ded3c7] bg-[#fffaf4] px-3 py-2 text-sm font-extrabold text-[#5f564e] transition-colors hover:bg-white"
             >
               <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-              Occasion
+              Choose occasion
             </button>
             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
               <div>
@@ -288,7 +251,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#14110f] px-5 py-3 text-sm font-extrabold text-[#fffaf4] transition-colors disabled:opacity-60"
               >
                 <span className={`material-symbols-outlined text-[19px] ${loading ? 'animate-spin' : ''}`}>refresh</span>
-                Regenerate
+                Regenerate looks
               </button>
             </div>
           </section>
@@ -298,7 +261,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#14110f] text-[#fffaf4]">
                 <span className="material-symbols-outlined animate-spin text-[30px]">progress_activity</span>
               </div>
-              <p className="mt-5 text-sm font-extrabold">Styling from your wardrobe...</p>
+              <p className="mt-5 text-sm font-extrabold">Creating polished outfit options...</p>
               <p className="mt-1 text-xs font-bold text-[#8a7d70]">Checking category, occasion, and color balance</p>
             </section>
           )}
@@ -322,7 +285,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                       <div className="mb-5 flex items-start justify-between gap-4">
                         <div>
                           <p className="text-xs font-black uppercase tracking-[0.2em] text-[#9a6b43]">Look {index + 1}</p>
-                          <h2 className="mt-1 text-2xl font-black tracking-tight">Outfit {index + 1}</h2>
+                          <h2 className="mt-1 text-2xl font-black tracking-tight">Look {index + 1}</h2>
                         </div>
                         <span className="rounded-full bg-[#f1e8dd] px-3 py-1.5 text-xs font-extrabold text-[#7a513b]">{occasion}</span>
                       </div>
@@ -379,7 +342,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                         </div>
                         <h3 className="mt-4 text-lg font-black tracking-tight">Ready to use</h3>
                         <p className="mt-2 text-sm font-medium leading-6 text-[#756b63]">
-                          Save this look for later or mark it worn today. Catalogg keeps your best combinations organized for repeat use.
+                          Save this look for later or mark it as worn today. Catalogg keeps your best combinations organized for repeat use.
                         </p>
                       </div>
 
@@ -399,7 +362,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                           className="bg-[#14110f] text-[#fffaf4] shadow-[0_16px_32px_rgba(20,17,15,0.18)] hover:bg-[#2b241f] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold transition-colors disabled:opacity-60"
                         >
                           <span className="material-symbols-outlined text-[18px]">checkroom</span>
-                          Wear
+                          Wear today
                         </button>
                         <button
                           onClick={() => handleSave(o, index)}
@@ -407,7 +370,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                           className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#ded3c7] bg-white px-4 py-3 text-sm font-extrabold text-[#332b25] transition-colors hover:bg-[#fffaf4] disabled:opacity-60"
                         >
                           <span className="material-symbols-outlined text-[18px]">bookmark</span>
-                          Save
+                          Save outfit
                         </button>
                       </div>
                     </aside>
@@ -439,7 +402,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
           </div>
         </section>
 
-        <section className="grid gap-3 lg:grid-cols-3">
+        <section className="grid gap-3 lg:grid-cols-2">
           <div className="rounded-2xl border border-[#e7ddd3] bg-white p-4 shadow-[0_16px_45px_rgba(53,40,30,0.08)]">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f1e8dd] text-[#7a513b]">
@@ -468,35 +431,12 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                 <p className="mt-1 text-sm font-bold text-[#5f564e]">
                   {styleProfile?.stylePreferences?.length
                     ? styleProfile.stylePreferences.slice(0, 3).join(', ')
-                    : 'Add preferences in Profile.'}
+                    : 'Complete your style profile for better suggestions.'}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#e7ddd3] bg-white p-4 shadow-[0_16px_45px_rgba(53,40,30,0.08)]">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f1e8dd] text-[#7a513b]">
-                <span className="material-symbols-outlined text-[20px]">partly_cloudy_day</span>
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-black uppercase tracking-[0.16em] text-[#9a6b43]">Weather hint</p>
-                <p className="mt-1 text-sm font-bold leading-6 text-[#5f564e]">
-                  {weatherHint ? `${weatherHint.temperature}C. ${weatherHint.advice}` : weatherError || 'Optional weather-aware styling.'}
-                </p>
-                {!weatherHint && (
-                  <button
-                    type="button"
-                    onClick={loadWeatherHint}
-                    disabled={weatherLoading}
-                    className="mt-2 rounded-lg border border-[#ded3c7] bg-[#fffaf4] px-3 py-1.5 text-xs font-black text-[#5f564e] disabled:opacity-60"
-                  >
-                    {weatherLoading ? 'Checking...' : 'Use local weather'}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
         </section>
 
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -533,7 +473,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
             </>
           ) : (
             <>
-              Generate outfits
+              {occasion ? 'Generate outfits' : 'Select an occasion to continue'}
               <span className="material-symbols-outlined text-[20px]">auto_fix_high</span>
             </>
           )}

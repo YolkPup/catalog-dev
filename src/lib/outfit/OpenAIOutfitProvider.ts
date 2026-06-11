@@ -4,6 +4,7 @@ import { OllamaOutfitProvider, OCCASION_TO_STYLE, isItemAllowedForOccasion } fro
 
 export class OpenAIOutfitProvider extends OllamaOutfitProvider {
   private openai: OpenAI
+  protected allowAlgorithmicFallback = false
 
   constructor() {
     super()

@@ -14,6 +14,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
   const [history, setHistory] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState<any[]>(propItems || [])
+  const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   useEffect(() => {
     if (propItems && propItems.length > 0) {
@@ -118,7 +119,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
       .gte('created_at', today.toISOString())
 
     if (existing && existing.length > 0) {
-      alert('Already worn this outfit today!')
+      setStatusMessage({ type: 'error', text: 'This outfit is already recorded for today.' })
       return
     }
 
@@ -132,11 +133,23 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
     const { error } = await supabase.from('worn_outfits').insert(wearPayload)
 
     if (error) {
-      alert('Error marking as worn: ' + error.message)
+      setStatusMessage({ type: 'error', text: error.message || 'Could not mark this outfit as worn.' })
       return
     }
 
-    alert('Marked as worn!')
+    setStatusMessage({ type: 'success', text: 'Outfit marked as worn.' })
+    const { data: historyData } = await supabase
+      .from('worn_outfits')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+
+    if (historyData) {
+      setHistory(historyData.map((entry) => ({
+        ...entry,
+        items: resolveOutfitItems(entry, items),
+      })))
+    }
   }
 
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
@@ -154,7 +167,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
     const { error } = await supabase.from(table).delete().eq('id', deleteConfirmId)
 
     if (error) {
-      alert('Error deleting: ' + error.message)
+      setStatusMessage({ type: 'error', text: error.message || 'Could not remove this outfit.' })
       setDeleteConfirmId(null)
       return
     }
@@ -165,6 +178,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
       setHistory(prev => prev.filter(o => o.id !== deleteConfirmId))
     }
     setDeleteConfirmId(null)
+    setStatusMessage({ type: 'success', text: deleteType === 'saved' ? 'Saved outfit deleted.' : 'History record removed.' })
   }
 
   if (loading) {
@@ -248,6 +262,18 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
         </div>
       </header>
 
+      {statusMessage && (
+        <div className={`mx-auto mt-4 flex max-w-5xl items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-bold shadow-[0_16px_45px_rgba(53,40,30,0.06)] ${statusMessage.type === 'success'
+          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+          : 'border-red-200 bg-red-50 text-red-700'
+          }`}>
+          <span>{statusMessage.text}</span>
+          <button onClick={() => setStatusMessage(null)} className="rounded-lg px-2 py-1 text-xs font-black uppercase tracking-[0.12em] opacity-75 hover:opacity-100">
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Content */}
       {currentList.length === 0 ? (
         <div className="mx-auto mt-6 flex max-w-5xl flex-col items-center justify-center rounded-[1.75rem] border border-[#e7ddd3] bg-white px-6 py-20 text-center shadow-[0_16px_45px_rgba(53,40,30,0.08)] fade-in">
@@ -261,10 +287,10 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
           <h3 className="text-[20px] font-black text-[#171412] mb-2 leading-tight">
             {activeTab === 'saved' ? 'No saved outfits yet' : 'No outfit history yet'}
           </h3>
-          <p className="text-[#756b63] text-sm font-medium max-w-[260px]">
+          <p className="text-[#756b63] text-sm font-medium max-w-sm leading-6">
             {activeTab === 'saved'
-              ? 'Generate outfits and save your favorites here!'
-              : 'Wear some outfits to see them appear here.'}
+              ? 'Save generated looks you would repeat. They will stay here for quick access.'
+              : 'Mark outfits as worn to build a clean record of what you have used.'}
           </p>
         </div>
       ) : (
@@ -366,7 +392,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
                     className="flex-1 py-3.5 rounded-xl bg-[#14110f] text-[#fffaf4] text-sm font-extrabold flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
                   >
                     <span className="material-symbols-outlined text-[18px]">checkroom</span>
-                    Wear Today
+                    Wear today
                   </button>
                 )}
                 <button
@@ -374,7 +400,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
                   className="flex-1 py-3.5 rounded-xl bg-[#fffaf4] border border-red-200 text-red-500 text-sm font-bold flex items-center justify-center gap-2 hover:bg-red-50 active:scale-[0.98] transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px]">delete</span>
-                  {activeTab === 'saved' ? 'Delete' : 'Remove'}
+                  {activeTab === 'saved' ? 'Delete saved look' : 'Remove record'}
                 </button>
               </div>
               </div>
@@ -393,7 +419,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
               <span className="material-symbols-outlined text-red-500 text-[28px]">warning</span>
             </div>
             <h3 className="mb-2 text-center text-xl font-black leading-tight tracking-tight text-[#171412]">
-              {deleteType === 'saved' ? 'Delete Outfit?' : 'Remove from History?'}
+              {deleteType === 'saved' ? 'Delete saved outfit?' : 'Remove history record?'}
             </h3>
             <p className="mb-7 text-center text-sm font-medium leading-relaxed text-[#756b63]">
               This action cannot be undone. Are you sure you want to proceed?
@@ -403,7 +429,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
                 onClick={confirmDelete}
                 className="w-full rounded-xl bg-red-500 py-3.5 text-sm font-black text-white shadow-[0_14px_28px_rgba(239,68,68,0.18)] transition-colors hover:bg-red-600 active:scale-[0.98]"
               >
-                {deleteType === 'saved' ? 'Yes, Delete' : 'Yes, Remove'}
+                {deleteType === 'saved' ? 'Delete outfit' : 'Remove record'}
               </button>
               <button
                 onClick={() => setDeleteConfirmId(null)}

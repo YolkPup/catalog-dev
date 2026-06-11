@@ -111,7 +111,7 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
         fitPreference,
         colorPreference,
       }))
-      setMessage('Profile saved successfully!')
+      setMessage('Profile saved.')
       setTimeout(() => setMessage(''), 3000)
     }
     setSaving(false)
@@ -165,25 +165,25 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
         <div className="rounded-[1.5rem] border border-[#e7ddd3] bg-white p-5 shadow-[0_16px_45px_rgba(53,40,30,0.08)] space-y-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Full Name</label>
-            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter your name"
+            <input type="text" value={name ?? ''} onChange={(e) => setName(e.target.value)} placeholder="Enter your name"
               className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]" />
           </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Email</label>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com"
+            <input type="email" value={email ?? ''} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com"
               className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]" />
           </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Phone Number</label>
-            <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 234 567 8900"
+            <input type="tel" value={phone ?? ''} onChange={(e) => setPhone(e.target.value)} placeholder="+1 234 567 8900"
               className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]" />
           </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Gender</label>
-            <select value={gender} onChange={(e) => setGender(e.target.value)}
+            <select value={gender ?? ''} onChange={(e) => setGender(e.target.value)}
               className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]">
               <option value="">Select Gender</option>
               <option value="Male">Male</option>
@@ -195,13 +195,13 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Date of Birth</label>
-            <input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)}
+            <input type="date" value={dateOfBirth ?? ''} onChange={(e) => setDateOfBirth(e.target.value)}
               className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]" />
           </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Location</label>
-            <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, Country"
+            <input type="text" value={location ?? ''} onChange={(e) => setLocation(e.target.value)} placeholder="City, Country"
               className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]" />
           </div>
         </div>
@@ -237,14 +237,14 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Fit direction</label>
-              <select value={fitPreference} onChange={(e) => setFitPreference(e.target.value)}
+              <select value={fitPreference ?? 'No preference'} onChange={(e) => setFitPreference(e.target.value)}
                 className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]">
                 {FIT_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
               </select>
             </div>
             <div>
               <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Color direction</label>
-              <select value={colorPreference} onChange={(e) => setColorPreference(e.target.value)}
+              <select value={colorPreference ?? 'No preference'} onChange={(e) => setColorPreference(e.target.value)}
                 className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]">
                 {COLOR_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
               </select>
@@ -260,7 +260,7 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
 
         <button onClick={handleSave} disabled={saving}
           className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#14110f] py-4 font-extrabold text-[#fffaf4] shadow-[0_16px_32px_rgba(20,17,15,0.18)] transition-colors hover:bg-[#2b241f] disabled:opacity-50">
-          {saving ? <span className="pulse-soft">Saving...</span> : <><span className="material-symbols-outlined">save</span> Save Changes</>}
+          {saving ? <span className="pulse-soft">Saving...</span> : <><span className="material-symbols-outlined">save</span> Save changes</>}
         </button>
       </div>
 
@@ -305,7 +305,7 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
 
           {subscription.plan === 'free' ? (
             <Link href="/pricing" className="block w-full rounded-xl bg-[#14110f] py-3 text-center text-sm font-extrabold text-[#fffaf4] transition-colors hover:bg-[#2b241f]">
-              Upgrade Plan →
+              View plans
             </Link>
           ) : (
             <button
@@ -319,9 +319,9 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
                 const data = await res.json()
                 if (data.success) {
                   setSubscription({ ...subscription, plan: 'free', status: 'canceled' })
-                  alert('Subscription cancelled successfully.')
+                  setMessage('Subscription cancelled.')
                 } else {
-                  alert('Failed to cancel subscription.')
+                  setMessage('Could not cancel subscription. Please try again.')
                 }
               }}
               className="w-full bg-white border border-red-200 text-red-500 font-semibold py-3 rounded-xl text-center text-sm hover:bg-red-50 transition-all"

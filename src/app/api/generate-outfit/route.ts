@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getOutfitProvider, OutfitItem } from '../../../lib/outfit'
+import { polishOutfitsForOccasion } from '../../../lib/outfit/guardrails'
 import { rateLimit, getClientIP } from '../../../lib/rateLimit'
 import { checkUsageLimit, incrementUsage } from '../../../lib/subscription'
 
@@ -96,7 +97,7 @@ export async function POST(req: Request) {
 
     console.log("RECENTLY WORN FOR", occasion, ":", Array.from(recentlyWornItemIds))
 
-    // Get the outfit provider (Ollama or OpenAI based on env)
+    // Get the outfit provider. OpenAI is used when configured; guardrails validate the AI output.
     const outfitProvider = getOutfitProvider()
 
     // Generate outfits using AI
@@ -108,10 +109,20 @@ export async function POST(req: Request) {
       lockedItemId
     )
 
-    if (!outfits || outfits.length === 0) {
+    const polished = polishOutfitsForOccasion({
+      wardrobe: wardrobeWithUrls as OutfitItem[],
+      outfits: outfits || [],
+      occasion,
+      recentlyWornItemIds: Array.from(recentlyWornItemIds),
+      lockedItemId,
+      limit: 3,
+      allowFallbackCandidates: false,
+    })
+
+    if (!polished.outfits || polished.outfits.length === 0) {
       return NextResponse.json({
         outfits: [],
-        message: `No items tagged for "${occasion}". Go to Wardrobe → Edit each item and select "${occasion}" in Suitable Occasions.`
+        message: `No complete, occasion-safe outfits are ready for "${occasion}". Add or retag the missing pieces in Wardrobe.`
       })
     }
 
@@ -119,7 +130,7 @@ export async function POST(req: Request) {
     await incrementUsage(userId, 'generations')
 
     return NextResponse.json({
-      outfits: outfits.slice(0, 3)
+      outfits: polished.outfits
     })
 
   } catch (error) {

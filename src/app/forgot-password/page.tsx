@@ -65,7 +65,7 @@ export default function ForgotPassword() {
                                     <label className="block text-sm font-semibold text-gray-700 mb-2">Email</label>
                                     <input
                                         type="email"
-                                        value={email}
+                                        value={email ?? ''}
                                         onChange={(e) => setEmail(e.target.value)}
                                         placeholder="you@example.com"
                                         onKeyDown={(e) => e.key === 'Enter' && handleReset()}

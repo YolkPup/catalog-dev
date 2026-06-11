@@ -97,7 +97,7 @@ export default function Dashboard() {
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-white animate-pulse">
             <span className="material-symbols-outlined">checkroom</span>
           </div>
-          <p className="text-gray-400 text-sm font-medium">Loading...</p>
+          <p className="text-gray-400 text-sm font-medium">Preparing your wardrobe</p>
         </div>
       </div>
     )

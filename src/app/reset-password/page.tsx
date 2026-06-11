@@ -93,7 +93,7 @@ export default function ResetPassword() {
                                     <label className="block text-sm font-semibold text-gray-700 mb-2">New Password</label>
                                     <input
                                         type="password"
-                                        value={password}
+                                        value={password ?? ''}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="Min 6 characters"
                                         className="w-full h-13 px-4 rounded-xl border border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 text-base focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
@@ -103,7 +103,7 @@ export default function ResetPassword() {
                                     <label className="block text-sm font-semibold text-gray-700 mb-2">Confirm Password</label>
                                     <input
                                         type="password"
-                                        value={confirmPassword}
+                                        value={confirmPassword ?? ''}
                                         onChange={(e) => setConfirmPassword(e.target.value)}
                                         placeholder="Re-enter password"
                                         onKeyDown={(e) => e.key === 'Enter' && handleUpdate()}

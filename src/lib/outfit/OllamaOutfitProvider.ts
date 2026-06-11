@@ -108,9 +108,25 @@ const OCCASION_COMPATIBILITY: Record<string, string[]> = {
   'home': ['casual', 'lounge', 'everyday'],
 }
 
+const USER_SELECTED_OCCASIONS = new Set([
+  'work',
+  'casual',
+  'date night',
+  'formal event',
+  'ethnic',
+  'gym/active',
+  'party',
+  'vacation',
+  'interview',
+])
+
+function normalizeOccasionTag(value: string): string {
+  return value.trim().toLowerCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ')
+}
+
 // Check if item is appropriate for occasion
 export function isItemAllowedForOccasion(item: OutfitItem, occasion: string): { allowed: boolean, reason: string } {
-  const occasionLower = occasion.toLowerCase()
+  const occasionLower = normalizeOccasionTag(occasion)
   const subcategory = (item.subcategory || '').toLowerCase()
   const style = (item.style || '').toLowerCase()
   const type = (item.type || '').toLowerCase()
@@ -119,31 +135,29 @@ export function isItemAllowedForOccasion(item: OutfitItem, occasion: string): { 
   // 1. Check item's occasion tag(s)
   if (itemOccasion) {
     // User-tagged items have comma-separated occasion names (e.g., "Work,Casual,Date Night")
-    const itemOccasions = itemOccasion.split(',').map(o => o.trim().toLowerCase())
+    const itemOccasions = itemOccasion.split(',').map(o => normalizeOccasionTag(o)).filter(Boolean)
 
-    // If item has user-selected occasions, check if target occasion is in the list
-    const isUserTagged = itemOccasions.some(o =>
-      ['work', 'casual', 'date night', 'formal event', 'gym/active', 'party', 'vacation', 'interview'].includes(o)
-    )
-
-    if (isUserTagged) {
-      // User explicitly tagged this item — only allow if target occasion matches
-      if (!itemOccasions.includes(occasionLower)) {
-        return { allowed: false, reason: `User-tagged for [${itemOccasions.join(', ')}], not '${occasion}'` }
-      }
-      // USER TAGGED THIS ITEM FOR THIS OCCASION — TRUST IT!
-      // Skip all style/subcategory restrictions. The user knows their wardrobe best.
+    // New launch behavior: user-selected occasion tags are strict.
+    // If an item has occasion metadata, it must include the selected occasion exactly.
+    if (itemOccasions.includes(occasionLower)) {
       return { allowed: true, reason: 'User-tagged for this occasion' }
-    } else {
-      // Fall back to AI compatibility map for old AI-tagged items (single words like 'casual', 'sporty')
-      const compatibleOccasions = OCCASION_COMPATIBILITY[occasionLower]
-      if (compatibleOccasions) {
-        const anyCompatible = itemOccasions.some(o => compatibleOccasions.includes(o))
-        if (!anyCompatible) {
-          return { allowed: false, reason: `Item occasion '${itemOccasion}' not compatible with '${occasion}'` }
-        }
+    }
+
+    const hasUserSelectedTag = itemOccasions.some(o => USER_SELECTED_OCCASIONS.has(o))
+    if (hasUserSelectedTag || USER_SELECTED_OCCASIONS.has(occasionLower)) {
+      return { allowed: false, reason: `Tagged for [${itemOccasions.join(', ')}], not '${occasion}'` }
+    }
+
+    // Fall back only for old AI-only occasion labels on non-launch occasions.
+    const compatibleOccasions = OCCASION_COMPATIBILITY[occasionLower]
+    if (compatibleOccasions) {
+      const anyCompatible = itemOccasions.some(o => compatibleOccasions.map(normalizeOccasionTag).includes(o))
+      if (!anyCompatible) {
+        return { allowed: false, reason: `Item occasion '${itemOccasion}' not compatible with '${occasion}'` }
       }
     }
+  } else if (USER_SELECTED_OCCASIONS.has(occasionLower) && occasionLower !== 'casual') {
+    return { allowed: false, reason: `Missing '${occasion}' occasion tag` }
   }
 
   // 2. Check subcategory and style restrictions (only for non-user-tagged items)
@@ -258,6 +272,7 @@ function colorsMatch(color1: string, color2: string): boolean {
 // ============================================
 export class OllamaOutfitProvider implements OutfitProvider {
   private model: string
+  protected allowAlgorithmicFallback = true
 
   constructor(model: string = 'llava:latest') {
     this.model = model
@@ -289,8 +304,12 @@ export class OllamaOutfitProvider implements OutfitProvider {
 
     console.log(`[OUTFIT] Filtered: ${tops.length} tops, ${bottoms.length} bottoms, ${shoes.length} shoes, ${dresses.length} dresses`)
 
-    // If not enough tops/bottoms AND no dresses, try fallback
-    if ((tops.length < 2 || bottoms.length < 2) && dresses.length === 0) {
+    // If there is no complete main outfit structure, try fallback type detection.
+    if ((tops.length === 0 || bottoms.length === 0) && dresses.length === 0) {
+      if (!this.allowAlgorithmicFallback) {
+        console.log('[OUTFIT] No complete typed outfit structure for AI generation')
+        return []
+      }
       console.log('[OUTFIT] Trying fallback type detection...')
       return this.fallbackTypeDetection(wardrobe, occasion, occasionDescription, recentlyWornTopIds)
     }
@@ -315,6 +334,11 @@ export class OllamaOutfitProvider implements OutfitProvider {
       }
     } catch (err) {
       console.error('[OUTFIT] AI generation failed:', err)
+    }
+
+    if (!this.allowAlgorithmicFallback) {
+      console.log('[OUTFIT] AI returned no valid outfits and algorithmic fallback is disabled')
+      return []
     }
 
     // Fallback to algorithmic matching
@@ -760,4 +784,3 @@ Return ONLY a valid JSON array with exactly 3 outfits (or fewer if not enough it
     return outfits
   }
 }
-

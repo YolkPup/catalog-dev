@@ -248,7 +248,7 @@ export default function WardrobeSection({
       setShowCamera(true)
     } catch (err) {
       console.error('Camera error:', err)
-      alert('Could not access camera')
+      setFormError('Could not access the camera. Use upload instead, or check browser permissions.')
     }
   }
 
@@ -260,9 +260,9 @@ export default function WardrobeSection({
     const compressed = await compressImage(imageFile)
     const filePath = `${user.id}/${Date.now()}-${compressed.name}`
     const { error: uploadError } = await supabase.storage.from('wardrobe').upload(filePath, compressed)
-    if (uploadError) { alert(uploadError.message); setClassifying(false); return }
+    if (uploadError) { setFormError(uploadError.message); setClassifying(false); return }
     const { data: signedData } = await supabase.storage.from('wardrobe').createSignedUrl(filePath, 3600)
-    if (!signedData?.signedUrl) { alert('Failed to get image URL'); setClassifying(false); return }
+    if (!signedData?.signedUrl) { setFormError('Could not prepare this image. Please try another file.'); setClassifying(false); return }
 
     const classifyRes = await fetch('/api/classify-item', {
       method: 'POST',
@@ -272,7 +272,7 @@ export default function WardrobeSection({
 
     if (!classifyRes.ok) {
       const errData = await classifyRes.json()
-      alert('AI classification failed: ' + (errData.error || 'Unknown error'))
+      setFormError(errData.error || 'Classification failed. Please try another image.')
       await supabase.storage.from('wardrobe').remove([filePath])
       setClassifying(false)
       return
@@ -370,7 +370,7 @@ export default function WardrobeSection({
     await supabase.from('worn_outfits').delete().or(`top_id.eq.${item.id},bottom_id.eq.${item.id},shoes_id.eq.${item.id}`)
 
     const { error } = await supabase.from('clothing_items').delete().eq('id', item.id)
-    if (error) { alert('Delete failed: ' + error.message); return }
+    if (error) { setFormError(error.message || 'Could not delete this item.'); return }
     if (item.image_url) await supabase.storage.from('wardrobe').remove([item.image_url])
     await fetchItems()
   }
@@ -437,7 +437,7 @@ export default function WardrobeSection({
         .from('clothing_items')
         .update({ category, color, gender, season, occasion: selectedOccasions.join(',') })
         .eq('id', editingItem.id)
-      if (error) { alert(error.message); setSaving(false); return }
+      if (error) { setFormError(error.message); setSaving(false); return }
       await fetchItems()
       setEditingItem(null)
       resetForm()
@@ -447,7 +447,7 @@ export default function WardrobeSection({
     }
 
     if (multiItemWarning.length > 0) {
-      if (!file) { alert('Select image'); setSaving(false); return }
+      if (!file) { setFormError('Select an image before saving.'); setSaving(false); return }
 
       const uploadedPaths: string[] = []
       try {
@@ -483,8 +483,8 @@ export default function WardrobeSection({
     }
 
     // CREATE MODE - Save with AI tags (classification already happened on upload)
-    if (!file) { alert('Select image'); setSaving(false); return }
-    if (!aiTags) { alert('Please wait for AI classification to finish'); setSaving(false); return }
+    if (!file) { setFormError('Select an image before saving.'); setSaving(false); return }
+    if (!aiTags) { setFormError('Wait for classification to finish before saving.'); setSaving(false); return }
 
     const attributes = aiTags
     const filePath = attributes._filePath
@@ -508,7 +508,7 @@ export default function WardrobeSection({
       is_favourite: false,
     })
 
-    if (dbError) { alert(dbError.message); setSaving(false); return }
+    if (dbError) { setFormError(dbError.message); setSaving(false); return }
     await fetchItems()
     resetForm()
     setShowModal(false)
@@ -616,7 +616,7 @@ export default function WardrobeSection({
             <span className="material-symbols-outlined absolute left-4 top-1/2 z-10 -translate-y-1/2 text-xl text-[#8a7d70] transition-colors group-focus-within:text-[#14110f]">search</span>
             <input
               type="text"
-              value={searchQuery}
+              value={searchQuery ?? ''}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Try: black tops for work"
               className="relative h-12 w-full rounded-xl border border-[#ded3c7] bg-[#fffaf4] pl-12 pr-10 text-sm font-medium text-[#332b25] transition-all placeholder:text-[#8a7d70] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10"
@@ -807,8 +807,8 @@ export default function WardrobeSection({
           </button>
           <div className="flex-1">
             <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9a6b43]">Wardrobe</p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">My Collection</h1>
-            <p className="mt-3 max-w-2xl text-sm font-medium leading-7 text-[#756b63]">Organize and browse your digital closet with AI-classified items.</p>
+            <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Wardrobe</h1>
+            <p className="mt-3 max-w-2xl text-sm font-medium leading-7 text-[#756b63]">Browse, search, and organize the pieces Catalogg can use for outfit generation.</p>
           </div>
           <button onClick={() => { setViewMode('items'); setSelectedCategory('') }} className="flex size-11 items-center justify-center rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-[#5f564e] transition-colors hover:bg-[#f4ece3] active:scale-95" title="View all items">
             <span className="material-symbols-outlined text-[22px]">grid_view</span>
@@ -833,7 +833,7 @@ export default function WardrobeSection({
           className={`flex h-12 shrink-0 items-center gap-2 rounded-xl px-5 text-sm font-extrabold transition-all active:scale-[0.98] ${primaryButton}`}
         >
           <span className="material-symbols-outlined text-[20px]">add</span>
-          <span>Add</span>
+          <span className="hidden sm:inline">Add item</span>
         </button>
       </div>
 
@@ -850,6 +850,28 @@ export default function WardrobeSection({
         const HIDDEN = ['outerwear', 'activewear', 'accessory', 'accessories']
         const list = FIXED.map(c => ({ type: c, count: (categories[c] || []).length }))
         Object.keys(categories).forEach(c => { if (!FIXED.includes(c) && !HIDDEN.includes(c)) list.push({ type: c, count: categories[c].length }) })
+
+        if (safeItems.length === 0) {
+          return (
+            <section className={`${panel} flex flex-col items-center justify-center px-6 py-16 text-center`}>
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#14110f] text-[#fffaf4]">
+                <span className="material-symbols-outlined text-[32px]">checkroom</span>
+              </div>
+              <p className="mt-5 text-xs font-black uppercase tracking-[0.2em] text-[#9a6b43]">Start your wardrobe</p>
+              <h2 className="mt-2 text-2xl font-black tracking-tight">Add your first clothing item</h2>
+              <p className="mt-3 max-w-md text-sm font-medium leading-7 text-[#756b63]">
+                Upload a clear photo. Catalogg will classify the item and ask you to choose the occasions it should be used for.
+              </p>
+              <button
+                onClick={openAddModal}
+                className={`mt-6 inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-extrabold transition-colors ${primaryButton}`}
+              >
+                Add first item
+                <span className="material-symbols-outlined text-[19px]">arrow_forward</span>
+              </button>
+            </section>
+          )
+        }
 
         return (
           <div className="grid grid-cols-2 gap-4 pb-8 sm:grid-cols-3 xl:grid-cols-5">
@@ -994,7 +1016,7 @@ export default function WardrobeSection({
           <div className="flex items-center justify-between mb-2">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.2em] text-[#9a6b43]">Wardrobe</p>
-              <h2 className="mt-1 text-xl font-black">{editingItem ? 'Edit Item' : 'Add Clothing Item'}</h2>
+              <h2 className="mt-1 text-xl font-black">{editingItem ? 'Edit item' : 'Add wardrobe item'}</h2>
             </div>
             <button onClick={() => { resetForm(); setShowModal(false) }} className="flex size-10 items-center justify-center rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-[#5f564e] hover:bg-[#f4ece3]">
               <span className="material-symbols-outlined">close</span>
@@ -1045,7 +1067,7 @@ export default function WardrobeSection({
           {classifying && (
             <div className="flex flex-col items-center justify-center py-6">
               <span className="material-symbols-outlined mb-3 animate-spin text-4xl text-[#7a513b]">auto_fix_high</span>
-              <p className="text-sm font-medium text-[#756b63]">Analyzing details...</p>
+              <p className="text-sm font-medium text-[#756b63]">Classifying item details...</p>
             </div>
           )}
 
@@ -1060,12 +1082,12 @@ export default function WardrobeSection({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1.5 block px-1 text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70]">Category</label>
-                  <input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Tops"
+                  <input value={category ?? ''} onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Tops"
                     className="h-12 w-full rounded-xl border border-[#ded3c7] bg-[#fffaf4] px-4 text-sm capitalize text-[#332b25] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10" />
                 </div>
                 <div>
                   <label className="mb-1.5 block px-1 text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70]">Color</label>
-                  <input value={color} onChange={(e) => setColor(e.target.value)} placeholder="e.g. Navy"
+                  <input value={color ?? ''} onChange={(e) => setColor(e.target.value)} placeholder="e.g. Navy"
                     className="h-12 w-full rounded-xl border border-[#ded3c7] bg-[#fffaf4] px-4 text-sm capitalize text-[#332b25] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10" />
                 </div>
               </div>
@@ -1150,9 +1172,9 @@ export default function WardrobeSection({
               className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3.5 font-bold disabled:cursor-not-allowed disabled:bg-[#d8d0c7] disabled:text-[#8a7d70] disabled:shadow-none ${selectedOccasions.length === 0 ? '' : primaryButton}`}>
               {saving ? <span className="pulse-soft">Saving...</span>
                 : classifying ? <span className="pulse-soft">Classifying...</span>
-                  : editingItem ? 'Update'
-                    : multiItemWarning.length > 0 ? `Save ${multiItemWarning.length} Items`
-                    : 'Save'}
+                  : editingItem ? 'Update item'
+                    : multiItemWarning.length > 0 ? `Save ${multiItemWarning.length} items`
+                    : 'Save item'}
             </button>
           </div>
         </div>

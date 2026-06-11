@@ -24,13 +24,19 @@ const MOCK_ITEMS = [
     { name: 'Tan Leather Loafer', type: 'Shoes', tone: 'bg-[#a56c43]' },
 ]
 
+const PREVIEW_STATS = [
+    { label: 'Match', value: '92%' },
+    { label: 'Formality', value: 'Smart' },
+    { label: 'Palette', value: 'Neutral' },
+]
+
 export default function LandingPage() {
     return (
         <div
             className="isolate min-h-screen overflow-x-hidden bg-[#f7f4ef] text-[#171412]"
             style={{ colorScheme: 'light' }}
         >
-            <nav className="fixed top-0 z-50 w-full border-b border-[#e7ddd3]/80 bg-[#fffaf4]/85 backdrop-blur-xl">
+            <nav className="fixed top-0 z-50 w-full border-b border-[#e7ddd3] bg-[#fffaf4]">
                 <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
                     <Link href="/" className="flex items-center gap-3">
                         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#14110f] text-[#fffaf4] shadow-sm">
@@ -62,7 +68,7 @@ export default function LandingPage() {
                 <section className="relative min-h-[92vh] px-5 pb-10 pt-28">
                     <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[0.92fr_1.08fr]">
                         <div className="max-w-2xl">
-                            <div className="border border-[#d9c4a1] bg-[#fffaf4]/80 text-[#7a513b] mb-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold uppercase tracking-[0.18em]">
+                            <div className="border border-[#d9c4a1] bg-[#fffaf4] text-[#7a513b] mb-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold uppercase tracking-[0.18em]">
                                 <span className="material-symbols-outlined text-[16px]">verified</span>
                                 Soft-launch ready wardrobe intelligence
                             </div>
@@ -82,7 +88,7 @@ export default function LandingPage() {
                                 </Link>
                                 <Link
                                     href="/login"
-                                    className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#ded3c7] bg-white/70 px-7 py-4 text-base font-extrabold text-[#332b25] transition-colors hover:bg-white"
+                                    className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#ded3c7] bg-white px-7 py-4 text-base font-extrabold text-[#332b25] transition-colors hover:bg-[#fffaf4]"
                                 >
                                     <span className="material-symbols-outlined text-[20px]">login</span>
                                     I already have an account
@@ -94,7 +100,7 @@ export default function LandingPage() {
                                     ['Occasion', 'styling'],
                                     ['PWA', 'installable'],
                                 ].map(([value, label]) => (
-                                    <div key={label} className="rounded-2xl border border-[#e7ddd3] bg-white/58 px-3 py-4">
+                                    <div key={label} className="rounded-2xl border border-[#e7ddd3] bg-white px-3 py-4">
                                         <p className="text-lg font-black">{value}</p>
                                         <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#8a7d70]">{label}</p>
                                     </div>
@@ -103,9 +109,9 @@ export default function LandingPage() {
                         </div>
 
                         <div className="relative mx-auto w-full max-w-[560px]">
-                            <div className="border border-[#e7ddd3] bg-[#fffaf4]/85 shadow-[0_24px_80px_rgba(53,40,30,0.08)] backdrop-blur-xl rounded-[2rem] p-4 sm:p-5">
+                            <div className="border border-[#e7ddd3] bg-[#fffaf4] shadow-[0_24px_80px_rgba(53,40,30,0.08)] rounded-[2rem] p-4 sm:p-5">
                                 <div className="overflow-hidden rounded-[1.5rem] border border-[#e5dbd0] bg-[#fbf7f1]">
-                                    <div className="flex items-center justify-between border-b border-[#e5dbd0] bg-white/70 px-4 py-3">
+                                    <div className="flex items-center justify-between border-b border-[#e5dbd0] bg-white px-4 py-3">
                                         <div>
                                             <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#8a7d70]">Today&apos;s edit</p>
                                             <h2 className="text-lg font-black">Work Dinner</h2>
@@ -113,15 +119,34 @@ export default function LandingPage() {
                                         <span className="rounded-full bg-[#14110f] px-3 py-1.5 text-xs font-extrabold text-[#fffaf4]">Ready</span>
                                     </div>
                                     <div className="grid gap-4 p-4 sm:grid-cols-[0.86fr_1fr]">
-                                        <div className="relative min-h-[360px] overflow-hidden rounded-[1.25rem] border border-[#ded3c7] bg-[linear-gradient(180deg,#eee7de_0%,#f9f4ed_60%,#d9cec2_100%)]">
-                                            <div className="absolute left-1/2 top-10 h-20 w-20 -translate-x-1/2 rounded-full border border-[#cdbdac] bg-[#ead8c7]" />
-                                            <div className="absolute left-1/2 top-[7.25rem] h-40 w-28 -translate-x-1/2 rounded-t-[3rem] bg-[#f4eee7] shadow-[inset_0_0_0_1px_rgba(80,60,45,0.08)]" />
-                                            <div className="absolute left-[44%] top-[12rem] h-36 w-8 -rotate-6 rounded-full bg-[#1f2937]" />
-                                            <div className="absolute right-[29%] top-[12rem] h-36 w-8 rotate-6 rounded-full bg-[#1f2937]" />
-                                            <div className="absolute left-1/2 top-[9.1rem] h-32 w-32 -translate-x-1/2 rounded-t-[1.75rem] bg-white shadow-lg" />
-                                            <div className="absolute left-1/2 top-[16.4rem] h-32 w-24 -translate-x-1/2 rounded-b-[1.25rem] bg-[#1f2937]" />
-                                            <div className="absolute bottom-8 left-1/2 h-5 w-40 -translate-x-1/2 rounded-full bg-black/10 blur-sm" />
-                                            <div className="absolute left-4 top-4 rounded-full bg-white/80 px-3 py-1.5 text-xs font-extrabold text-[#332b25] shadow-sm">
+                                        <div className="relative min-h-[360px] overflow-hidden rounded-[1.25rem] border border-[#ded3c7] bg-[linear-gradient(180deg,#eee7de_0%,#f9f4ed_60%,#d9cec2_100%)] p-4">
+                                            <div className="rounded-2xl border border-[#eadfd4] bg-white p-4 shadow-[0_18px_45px_rgba(53,40,30,0.08)]">
+                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8a7d70]">Outfit Board</p>
+                                                <div className="mt-4 space-y-3">
+                                                    {MOCK_ITEMS.map((item) => (
+                                                        <div key={item.name} className="flex items-center gap-3 rounded-xl border border-[#eadfd4] bg-[#fffaf4] p-3">
+                                                            <div className={`h-10 w-10 rounded-lg border border-black/5 ${item.tone}`} />
+                                                            <div className="min-w-0">
+                                                                <p className="truncate text-xs font-extrabold text-[#332b25]">{item.name}</p>
+                                                                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8a7d70]">{item.type}</p>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            <div className="mt-4 grid grid-cols-3 gap-2">
+                                                {PREVIEW_STATS.map((stat) => (
+                                                    <div key={stat.label} className="rounded-2xl border border-[#eadfd4] bg-white px-3 py-4 text-center">
+                                                        <p className="text-sm font-black text-[#332b25]">{stat.value}</p>
+                                                        <p className="mt-1 text-[9px] font-black uppercase tracking-[0.14em] text-[#8a7d70]">{stat.label}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <div className="absolute bottom-4 left-4 right-4 rounded-2xl border border-[#eadfd4] bg-[#fffaf4] p-4">
+                                                <div className="mb-3 h-2 rounded-full bg-[#14110f]" />
+                                                <div className="h-2 w-2/3 rounded-full bg-[#cbb8a4]" />
+                                            </div>
+                                            <div className="absolute left-4 top-4 rounded-full bg-white px-3 py-1.5 text-xs font-extrabold text-[#332b25] shadow-sm">
                                                 Look 01
                                             </div>
                                         </div>

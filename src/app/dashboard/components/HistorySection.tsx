@@ -12,6 +12,7 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
   const [history, setHistory] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState<any[]>(propItems || [])
+  const [statusMessage, setStatusMessage] = useState('')
 
   // Update items when propItems changes
   useEffect(() => {
@@ -138,55 +139,42 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
   }
 
   const confirmDelete = async (outfitId: string) => {
-    console.log('Confirmed delete for outfit ID:', outfitId)
-
     try {
-      // First, let's check if the record exists
       const { data: checkData, error: checkError } = await supabase
         .from('worn_outfits')
         .select('id')
         .eq('id', outfitId)
 
-      console.log('Check result - data:', checkData, 'error:', checkError)
-
       if (checkError) {
-        alert('Error checking outfit: ' + checkError.message)
+        setStatusMessage(checkError.message || 'Could not verify this history record.')
         setDeleteConfirmId(null)
         return
       }
 
       if (!checkData || checkData.length === 0) {
-        alert('Outfit not found in database')
+        setStatusMessage('This history record is no longer available.')
         setDeleteConfirmId(null)
         return
       }
 
-      // Now try to delete
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('worn_outfits')
         .delete()
         .eq('id', outfitId)
 
-      console.log('Delete result - data:', data, 'error:', error)
-
       if (error) {
-        alert('Error deleting outfit: ' + error.message)
+        setStatusMessage(error.message || 'Could not remove this history record.')
         setDeleteConfirmId(null)
         return
       }
 
-      // Update local state immediately by removing the deleted outfit
-      setHistory(prev => {
-        const newState = prev.filter(outfit => outfit.id !== outfitId)
-        console.log('Updated state from', prev.length, 'to', newState.length, 'items')
-        return newState
-      })
+      setHistory(prev => prev.filter(outfit => outfit.id !== outfitId))
 
-      console.log('Delete completed successfully')
+      setStatusMessage('History record removed.')
       setDeleteConfirmId(null)
     } catch (err: any) {
       console.error('Unexpected error during delete:', err)
-      alert('An unexpected error occurred: ' + err.message)
+      setStatusMessage(err?.message || 'An unexpected error occurred.')
       setDeleteConfirmId(null)
     }
   }
@@ -210,10 +198,16 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
         <p className="text-gray-500 text-sm mt-1">Your previously worn outfits</p>
       </div>
 
+      {statusMessage && (
+        <div className="rounded-xl border border-[#e7ddd3] bg-white px-4 py-3 text-sm font-bold text-[#5f564e]">
+          {statusMessage}
+        </div>
+      )}
+
       {history.length === 0 ? (
         <div className="text-center py-12 p-8 rounded-2xl bg-white border border-gray-100">
           <p className="text-lg text-gray-500">
-            No outfit history yet. Wear some outfits to see them here!
+            No outfit history yet. Mark outfits as worn to build your record.
           </p>
         </div>
       ) : (
@@ -289,4 +283,3 @@ export default function HistorySection({ user, items: propItems }: HistorySectio
     </div>
   )
 }
-
