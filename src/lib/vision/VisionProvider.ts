@@ -1,4 +1,11 @@
 export interface VisionResult {
+  personDetected?: boolean
+  mainItemBbox?: {
+    x: number
+    y: number
+    width: number
+    height: number
+  }
   multipleItems?: boolean
   detectedItems?: Array<{
     type?: string

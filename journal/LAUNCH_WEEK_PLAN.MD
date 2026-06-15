@@ -114,7 +114,6 @@ Use this section for only P0/P1 launch blockers.
 - [ ] `SUPABASE_SERVICE_ROLE_KEY`
 - [ ] `OPENAI_API_KEY`
 - [ ] `OUTFIT_PROVIDER`
-- [ ] `VISION_PROVIDER`
 - [ ] `RAZORPAY_KEY_ID`
 - [ ] `RAZORPAY_KEY_SECRET`
 - [ ] `RAZORPAY_WEBHOOK_SECRET`

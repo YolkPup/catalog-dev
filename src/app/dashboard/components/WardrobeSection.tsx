@@ -30,7 +30,9 @@ export default function WardrobeSection({
   const [classifying, setClassifying] = useState(false)
   const [aiTags, setAiTags] = useState<any>(null)
   const [formError, setFormError] = useState('')
+  const [formNotice, setFormNotice] = useState('')
   const [multiItemWarning, setMultiItemWarning] = useState<any[]>([])
+  const [replacementImagePath, setReplacementImagePath] = useState<string | null>(null)
 
   // Drawer state
   const [showDrawer, setShowDrawer] = useState(false)
@@ -128,7 +130,7 @@ export default function WardrobeSection({
     const type = (item?.type || '').toLowerCase()
     if (type === 'bottom') return { x: 0.08, y: 0.43, width: 0.84, height: 0.52 }
     if (type === 'shoes') return { x: 0.12, y: 0.72, width: 0.76, height: 0.24 }
-    if (type === 'dress') return { x: 0.12, y: 0.1, width: 0.76, height: 0.82 }
+    if (type === 'ethnic') return { x: 0.12, y: 0.1, width: 0.76, height: 0.82 }
     if (type === 'accessory') return { x: 0.18, y: 0.18, width: 0.64, height: 0.64 }
     if (type === 'sweaters' || type === 'top') return { x: 0.1, y: 0.08, width: 0.8, height: 0.52 }
 
@@ -190,6 +192,20 @@ export default function WardrobeSection({
     return new File([blob], `${safeFileNamePart(item?.subcategory || item?.type)}-${index + 1}.jpg`, { type: 'image/jpeg' })
   }
 
+  const shouldCleanSingleItemPhoto = (attributes: any) => {
+    const bbox = attributes?.mainItemBbox
+    return Boolean(
+      attributes?.personDetected &&
+      bbox &&
+      Number.isFinite(bbox.x) &&
+      Number.isFinite(bbox.y) &&
+      Number.isFinite(bbox.width) &&
+      Number.isFinite(bbox.height) &&
+      bbox.width > 0 &&
+      bbox.height > 0
+    )
+  }
+
   const buildClothingRow = (item: any, filePath: string) => ({
     user_id: user.id,
     image_url: filePath,
@@ -216,14 +232,19 @@ export default function WardrobeSection({
   const [selectMode, setSelectMode] = useState(false)
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set())
 
-  const resetForm = () => {
+  const resetForm = (preserveReplacementImage = false) => {
     setCategory('')
     setColor('')
     setGender('')
     setSeason('')
     setSelectedOccasions([])
     setFormError('')
+    setFormNotice('')
     setMultiItemWarning([])
+    if (!preserveReplacementImage && replacementImagePath) {
+      supabase.storage.from('wardrobe').remove([replacementImagePath])
+    }
+    setReplacementImagePath(null)
     setFile(null)
     setPreviewUrl(null)
     setAiTags(null)
@@ -256,8 +277,16 @@ export default function WardrobeSection({
     if (!user) return
     setClassifying(true)
     setAiTags(null)
+    setFormNotice('')
     // Compress image before upload to save storage and bandwidth
-    const compressed = await compressImage(imageFile)
+    let compressed: File
+    try {
+      compressed = await compressImage(imageFile)
+    } catch (error: any) {
+      setFormError(error?.message || 'Could not prepare this image. Please try another file.')
+      setClassifying(false)
+      return
+    }
     const filePath = `${user.id}/${Date.now()}-${compressed.name}`
     const { error: uploadError } = await supabase.storage.from('wardrobe').upload(filePath, compressed)
     if (uploadError) { setFormError(uploadError.message); setClassifying(false); return }
@@ -290,11 +319,37 @@ export default function WardrobeSection({
       setColor('')
       setMultiItemWarning(detectedItems)
       setFormError('')
+      setFormNotice('')
       setClassifying(false)
       return
     }
 
-    setAiTags({ ...attributes, _filePath: filePath })
+    let finalFilePath = filePath
+    if (shouldCleanSingleItemPhoto(attributes)) {
+      try {
+        const croppedFile = await cropDetectedItem(
+          imageFile,
+          { ...attributes, bbox: attributes.mainItemBbox },
+          0,
+          1
+        )
+        const compressedCrop = await compressImage(croppedFile)
+        const cleanedPath = `${user.id}/${Date.now()}-clean-${safeFileNamePart(attributes.subcategory || attributes.type)}.jpg`
+        const { error: cleanedUploadError } = await supabase.storage.from('wardrobe').upload(cleanedPath, compressedCrop)
+        if (cleanedUploadError) throw cleanedUploadError
+
+        await supabase.storage.from('wardrobe').remove([filePath])
+        finalFilePath = cleanedPath
+        setFile(croppedFile)
+        setPreviewUrl(URL.createObjectURL(croppedFile))
+        setFormNotice('Person detected. Catalogg cropped the clothing item before saving.')
+      } catch (cleanupError) {
+        console.warn('Item photo cleanup failed, saving original image:', cleanupError)
+        setFormNotice('Person detected. Catalogg could not crop this image cleanly, so the original will be used.')
+      }
+    }
+
+    setAiTags({ ...attributes, _filePath: finalFilePath })
     setMultiItemWarning([])
     setCategory(capitalize(attributes.category || attributes.type || 'other'))
     setColor(capitalize(attributes.color || ''))
@@ -339,13 +394,95 @@ export default function WardrobeSection({
     }
   }
 
+  const handleReplacePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0]
+    e.target.value = ''
+    if (!selectedFile || !editingItem || !user) return
+
+    setClassifying(true)
+    setFormError('')
+    setFormNotice('')
+
+    try {
+      if (replacementImagePath) {
+        await supabase.storage.from('wardrobe').remove([replacementImagePath])
+        setReplacementImagePath(null)
+      }
+
+      const compressed = await compressImage(selectedFile)
+      const originalPath = `${user.id}/${Date.now()}-replace-${compressed.name}`
+      const { error: uploadError } = await supabase.storage.from('wardrobe').upload(originalPath, compressed)
+      if (uploadError) throw uploadError
+
+      let finalPath = originalPath
+      const { data: signedData } = await supabase.storage.from('wardrobe').createSignedUrl(originalPath, 3600)
+
+      if (signedData?.signedUrl) {
+        try {
+          const classifyRes = await fetch('/api/classify-item', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ imageUrl: signedData.signedUrl, userId: user.id }),
+          })
+
+          if (classifyRes.ok) {
+            const attributes = await classifyRes.json()
+            if (shouldCleanSingleItemPhoto(attributes)) {
+              const croppedFile = await cropDetectedItem(
+                selectedFile,
+                { ...attributes, bbox: attributes.mainItemBbox },
+                0,
+                1
+              )
+              const compressedCrop = await compressImage(croppedFile)
+              const cleanedPath = `${user.id}/${Date.now()}-replace-clean-${safeFileNamePart(attributes.subcategory || attributes.type)}.jpg`
+              const { error: cleanedUploadError } = await supabase.storage.from('wardrobe').upload(cleanedPath, compressedCrop)
+              if (cleanedUploadError) throw cleanedUploadError
+
+              await supabase.storage.from('wardrobe').remove([originalPath])
+              finalPath = cleanedPath
+              setFile(croppedFile)
+              setPreviewUrl(URL.createObjectURL(croppedFile))
+              setFormNotice('Photo replaced. Person detected, so Catalogg cropped around the clothing item.')
+            } else {
+              setFile(selectedFile)
+              setPreviewUrl(URL.createObjectURL(selectedFile))
+              setFormNotice('Photo replaced. Review the item details, then save.')
+            }
+          } else {
+            setFile(selectedFile)
+            setPreviewUrl(URL.createObjectURL(selectedFile))
+            setFormNotice('Photo replaced. Classification was skipped, so review the image before saving.')
+          }
+        } catch (classificationError) {
+          console.warn('Replacement photo cleanup skipped:', classificationError)
+          setFile(selectedFile)
+          setPreviewUrl(URL.createObjectURL(selectedFile))
+          setFormNotice('Photo replaced. Review the image before saving.')
+        }
+      } else {
+        setFile(selectedFile)
+        setPreviewUrl(URL.createObjectURL(selectedFile))
+        setFormNotice('Photo replaced. Review the item details, then save.')
+      }
+
+      setReplacementImagePath(finalPath)
+    } catch (error: any) {
+      setFormError(error?.message || 'Could not replace this photo. Please try another image.')
+    } finally {
+      setClassifying(false)
+    }
+  }
+
   const openEditModal = (item: any) => {
     setEditingItem(item)
     setFormError('')
+    setFormNotice('')
     setMultiItemWarning([])
     setFile(null)
     setPreviewUrl(null)
     setAiTags(null)
+    setReplacementImagePath(null)
     setCategory(item.category || '')
     setColor(item.color || '')
     setGender(item.gender || '')
@@ -433,14 +570,27 @@ export default function WardrobeSection({
 
     // UPDATE MODE
     if (editingItem) {
+      const updatePayload: Record<string, any> = {
+        category,
+        color,
+        gender,
+        season,
+        occasion: selectedOccasions.join(','),
+      }
+      if (replacementImagePath) updatePayload.image_url = replacementImagePath
+
       const { error } = await supabase
         .from('clothing_items')
-        .update({ category, color, gender, season, occasion: selectedOccasions.join(',') })
+        .update(updatePayload)
         .eq('id', editingItem.id)
       if (error) { setFormError(error.message); setSaving(false); return }
+      if (replacementImagePath && editingItem.image_url) {
+        await supabase.storage.from('wardrobe').remove([editingItem.image_url])
+      }
       await fetchItems()
       setEditingItem(null)
-      resetForm()
+      setReplacementImagePath(null)
+      resetForm(Boolean(replacementImagePath))
       setShowModal(false)
       setSaving(false)
       return
@@ -661,7 +811,7 @@ export default function WardrobeSection({
                 onClick={() => selectMode && toggleSelectItem(item.id)}
               >
                 {item.signedUrl ? (
-                  <img src={item.signedUrl} alt={item.subcategory || item.type} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                  <img src={item.signedUrl} alt={item.subcategory || item.type} className="absolute inset-0 h-full w-full object-contain p-3 transition-transform duration-700 group-hover:scale-105" />
                 ) : (
                   <div className="absolute inset-0 flex items-center justify-center bg-[#f4ece3]">
                     <span className="material-symbols-outlined text-[40px] text-[#8a7d70]">checkroom</span>
@@ -843,7 +993,6 @@ export default function WardrobeSection({
           bottom: { icon: 'styler', bg: 'bg-[#eadfd4] text-[#5f564e]' },
           sweaters: { icon: 'apparel', bg: 'bg-[#f1e8dd] text-[#7a513b]' },
           shoes: { icon: 'steps', bg: 'bg-[#eadfd4] text-[#5f564e]' },
-          dresses: { icon: 'checkroom', bg: 'bg-[#eadfd4] text-[#5f564e]' },
           ethnic: { icon: 'diversity_3', bg: 'bg-[#f1e8dd] text-[#7a513b]' },
         }
         const FIXED = ['top', 'bottom', 'sweaters', 'shoes', 'ethnic']
@@ -1051,8 +1200,17 @@ export default function WardrobeSection({
           {/* Preview */}
           {(previewUrl || editingItem) && (
             <div className="relative overflow-hidden rounded-2xl border border-[#eadfd4] bg-[#f4ece3]">
-              <img src={previewUrl || editingItem?.signedUrl} alt="Preview" className="w-full h-64 object-cover" />
-              {!editingItem && (
+              <img src={previewUrl || editingItem?.signedUrl} alt="Preview" className="h-64 w-full object-contain p-3" />
+              {editingItem ? (
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('replace-file-input')?.click()}
+                  className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#14110f] px-3 py-2 text-xs font-black text-[#fffaf4] shadow-sm transition-colors hover:bg-[#2b241f]"
+                >
+                  <span className="material-symbols-outlined text-[15px]">photo_library</span>
+                  Replace photo
+                </button>
+              ) : (
                 <button type="button" onClick={() => { setFile(null); setPreviewUrl(null); setAiTags(null); setMultiItemWarning([]); setFormError('') }}
                   className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#14110f]/70 text-[#fffaf4] backdrop-blur-sm">
                   <span className="material-symbols-outlined text-sm">close</span>
@@ -1062,12 +1220,13 @@ export default function WardrobeSection({
           )}
 
           <input id="file-input" type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+          <input id="replace-file-input" type="file" accept="image/*" onChange={handleReplacePhotoChange} className="hidden" />
 
           {/* Classifying indicator */}
           {classifying && (
             <div className="flex flex-col items-center justify-center py-6">
               <span className="material-symbols-outlined mb-3 animate-spin text-4xl text-[#7a513b]">auto_fix_high</span>
-              <p className="text-sm font-medium text-[#756b63]">Classifying item details...</p>
+              <p className="text-sm font-medium text-[#756b63]">{editingItem ? 'Preparing replacement photo...' : 'Classifying item details...'}</p>
             </div>
           )}
 
@@ -1141,6 +1300,12 @@ export default function WardrobeSection({
           {formError && (
             <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-bold text-red-700">
               {formError}
+            </div>
+          )}
+
+          {formNotice && !formError && (
+            <div className="rounded-xl border border-[#eadfd4] bg-[#fffaf4] px-3 py-2 text-sm font-bold text-[#7a513b]">
+              {formNotice}
             </div>
           )}
 

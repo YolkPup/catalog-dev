@@ -49,7 +49,7 @@ By default, the OpenAI Vision API uses `detail: 'auto'`, which triggers **high-d
 ### 👔 Core Logic
 Instead of sending the user's entire closet to the LLM (which would be slow and expensive), the stylist provider employs a **two-step filtering pipeline**:
 1. **Pre-Filtering:** The system filters clothing items on the backend by matching their occasion tags (e.g. "Work", "Gym/Active", "Date Night") against the requested occasion before the prompt is built.
-2. **Prompt Composition:** The LLM receives a sanitized JSON list containing only the relevant item IDs, colors, and styles. It is instructed to output exactly 3 outfits (either Top + Bottom + Shoes or Dress + Shoes) with specific reasoning matching the occasion guidelines.
+2. **Prompt Composition:** The LLM receives a sanitized JSON list containing only the relevant item IDs, colors, and styles. It is instructed to output exactly 3 outfits using Top + Bottom + optional Shoes with specific reasoning matching the occasion guidelines.
 3. **Repetition Avoidance:** Recent outfits are fetched from Supabase, and their IDs are passed in the prompt under a negative constraints rule (`Avoid recently worn`) to ensure style diversity.
 4. **Item Locking:** Supports locking a specific item, instructing the LLM to construct outfits *around* that item.
 

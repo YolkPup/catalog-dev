@@ -72,7 +72,6 @@ export async function POST(req: Request) {
     const pieces = [
       describePiece('Top', outfit.top),
       describePiece('Bottom', outfit.bottom),
-      describePiece('Dress', outfit.dress),
       describePiece('Shoes', outfit.shoes),
       describePiece('Outerwear', outfit.outerwear),
     ].filter(Boolean)

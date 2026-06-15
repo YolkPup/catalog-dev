@@ -74,7 +74,6 @@ Set these in your hosting platform:
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `OPENAI_API_KEY`
 - `OUTFIT_PROVIDER` (`openai` recommended for production)
-- `VISION_PROVIDER` (`openai` recommended for production)
 - `OUTFIT_IMAGE_MODEL` (optional, default `gpt-image-1`)
 - `RAZORPAY_KEY_ID`
 - `NEXT_PUBLIC_RAZORPAY_KEY_ID`

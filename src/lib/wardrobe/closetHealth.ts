@@ -36,7 +36,7 @@ const OCCASION_REQUIREMENTS: Record<string, string[]> = {
   Casual: ['top', 'bottom', 'shoes'],
   Work: ['top', 'bottom', 'shoes'],
   'Date Night': ['top', 'bottom', 'shoes'],
-  'Formal Event': ['dress', 'shoes'],
+  'Formal Event': ['top', 'bottom', 'shoes'],
   Ethnic: ['ethnic', 'shoes'],
   'Gym/Active': ['activewear', 'shoes'],
   Party: ['top', 'bottom', 'shoes'],
@@ -65,8 +65,8 @@ const normalizeCategory = (item: WardrobeItem) => {
   const raw = normalize(item.category || item.type || item.subcategory)
   if (!raw) return 'other'
   if (raw.includes('shoe') || raw.includes('sneaker') || raw.includes('boot') || raw.includes('heel') || raw.includes('sandal')) return 'shoes'
-  if (raw.includes('dress') || raw.includes('gown') || raw.includes('saree') || raw.includes('lehenga') || raw.includes('kurti')) return 'dress'
-  if (raw.includes('ethnic') || raw.includes('traditional')) return 'ethnic'
+  if (raw.includes('saree') || raw.includes('sari') || raw.includes('lehenga') || raw.includes('kurti') || raw.includes('kurta') || raw.includes('anarkali') || raw.includes('ethnic') || raw.includes('traditional')) return 'ethnic'
+  if (raw.includes('dress') || raw.includes('gown') || raw.includes('jumpsuit') || raw.includes('romper')) return 'top'
   if (raw.includes('active') || raw.includes('gym') || raw.includes('workout') || raw.includes('sport')) return 'activewear'
   if (raw.includes('bottom') || raw.includes('pant') || raw.includes('trouser') || raw.includes('jean') || raw.includes('short') || raw.includes('skirt')) return 'bottom'
   if (raw.includes('sweater') || raw.includes('hoodie') || raw.includes('cardigan') || raw.includes('pullover')) return 'top'
@@ -107,7 +107,7 @@ const countByCategory = (items: WardrobeItem[]) => {
 }
 
 const hasMainOutfit = (counts: Record<string, number>) => {
-  return (counts.top > 0 && counts.bottom > 0) || counts.dress > 0 || counts.ethnic > 0 || counts.activewear > 0
+  return (counts.top > 0 && counts.bottom > 0) || counts.ethnic > 0 || counts.activewear > 0
 }
 
 const scoreOccasion = (allItems: WardrobeItem[], occasion: string): OccasionHealth => {
@@ -115,8 +115,7 @@ const scoreOccasion = (allItems: WardrobeItem[], occasion: string): OccasionHeal
   const counts = countByCategory(matching)
   const requirements = OCCASION_REQUIREMENTS[occasion]
   const missing = requirements.filter(category => {
-    if (category === 'dress') return !hasMainOutfit(counts)
-    if (category === 'ethnic') return counts.ethnic < 1 && counts.dress < 1
+    if (category === 'ethnic') return counts.ethnic < 1
     if (category === 'activewear') return counts.activewear < 1 && !(counts.top > 0 && counts.bottom > 0)
     return !counts[category]
   })
@@ -142,7 +141,6 @@ const labelForCategory = (category: string) => {
     top: 'a top',
     bottom: 'a bottom',
     shoes: 'shoes',
-    dress: 'a full outfit piece',
     ethnic: 'an ethnic piece',
     activewear: 'activewear',
   }
@@ -185,7 +183,7 @@ export function analyzeCloset(items: WardrobeItem[]): ClosetHealth {
     Math.min(counts.top || 0, 4) * 8 +
     Math.min(counts.bottom || 0, 4) * 8 +
     Math.min(counts.shoes || 0, 3) * 9 +
-    Math.min((counts.dress || 0) + (counts.ethnic || 0), 3) * 7 +
+    Math.min(counts.ethnic || 0, 3) * 7 +
     Math.min(counts.accessory || 0, 3) * 3
   ))
   const occasionScore = Math.round(occasions.reduce((sum, item) => sum + item.score, 0) / occasions.length)

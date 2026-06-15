@@ -5,10 +5,13 @@
 
 const MAX_DIMENSION = 1200
 const JPEG_QUALITY = 0.8
+const CLASSIFIER_SUPPORTED_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'])
 
 export async function compressImage(file: File): Promise<File> {
-    // Skip if already small (under 500KB)
-    if (file.size < 500 * 1024) {
+    const isClassifierSupported = CLASSIFIER_SUPPORTED_TYPES.has(file.type.toLowerCase())
+
+    // Skip only when the file is both small and already accepted by OpenAI vision.
+    if (file.size < 500 * 1024 && isClassifierSupported) {
         return file
     }
 
@@ -74,7 +77,7 @@ export async function compressImage(file: File): Promise<File> {
 
         img.onerror = () => {
             URL.revokeObjectURL(url)
-            reject(new Error('Failed to load image for compression'))
+            reject(new Error('Unsupported image format. Please upload a JPEG, PNG, WebP, or take a new photo.'))
         }
 
         img.src = url

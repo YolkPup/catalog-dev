@@ -45,10 +45,10 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
 
   const resolveOutfitItems = (outfit: any, currentItems: any[]) => {
     const outfitItems = []
-    const isDressOutfit = outfit.top_id && !outfit.bottom_id
+    const isSingleMainPiece = outfit.top_id && !outfit.bottom_id
     if (outfit.top_id) {
       const topItem = currentItems.find(i => i.id === outfit.top_id)
-      if (topItem) outfitItems.push({ ...topItem, type: isDressOutfit ? 'dress' : 'top' })
+      if (topItem) outfitItems.push({ ...topItem, type: isSingleMainPiece ? 'main' : 'top' })
     }
     if (outfit.bottom_id) {
       const bottomItem = currentItems.find(i => i.id === outfit.bottom_id)
@@ -224,7 +224,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
   }
   const orderedItems = (outfit: any) => {
     const items = outfit.items || []
-    const order = ['dress', 'top', 'bottom', 'shoes']
+    const order = ['main', 'top', 'bottom', 'shoes']
     return [...items].sort((a: any, b: any) => order.indexOf(a.type) - order.indexOf(b.type))
   }
 
@@ -297,7 +297,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
         <div className="mx-auto grid max-w-5xl gap-5 pt-6 lg:grid-cols-2">
           {currentList.map((outfit, index) => {
             const displayItems = orderedItems(outfit)
-            const primary = displayItems.find((item: any) => item.type === 'dress' || item.type === 'top') || displayItems[0]
+            const primary = displayItems.find((item: any) => item.type === 'main' || item.type === 'top') || displayItems[0]
             const secondary = displayItems.find((item: any) => item.type === 'bottom') || displayItems[1]
             const shoes = displayItems.find((item: any) => item.type === 'shoes') || displayItems[2]
 
@@ -322,15 +322,15 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
                 </div>
 
                 <div className="relative h-[300px] overflow-hidden rounded-[1.45rem] border border-[#eadfd4] bg-[#fbf7f1]">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_18%,rgba(122,81,59,0.10),transparent_30%),linear-gradient(135deg,#fffaf4_0%,#f1e8dd_100%)]" />
+                  <div className="absolute inset-0 bg-[#f4ece3]" />
                   <div className="absolute left-4 top-4 rounded-full bg-white/85 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#7a513b] shadow-sm">
                     Look {index + 1}
                   </div>
 
                   {primary && (
-                    <div className="absolute left-5 top-14 h-[210px] w-[46%] overflow-hidden rounded-[1.25rem] border border-white/80 bg-white shadow-[0_16px_34px_rgba(53,40,30,0.16)]">
+                    <div className="absolute left-5 top-14 h-[210px] w-[46%] overflow-hidden rounded-[1.25rem] border border-white/80 bg-[#fffaf4] shadow-[0_16px_34px_rgba(53,40,30,0.16)]">
                       {primary.signedUrl ? (
-                        <img src={primary.signedUrl} alt={getItemName(primary)} className="h-full w-full object-cover" />
+                        <img src={primary.signedUrl} alt={getItemName(primary)} className="h-full w-full object-contain p-2" />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center bg-[#f4ece3] text-[#8a7d70]">
                           <span className="material-symbols-outlined text-[40px]">checkroom</span>
@@ -343,9 +343,9 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
                   )}
 
                   {secondary && (
-                    <div className="absolute right-5 top-12 h-[128px] w-[38%] overflow-hidden rounded-[1.15rem] border border-white/80 bg-white shadow-[0_14px_28px_rgba(53,40,30,0.14)]">
+                    <div className="absolute right-5 top-12 h-[128px] w-[38%] overflow-hidden rounded-[1.15rem] border border-white/80 bg-[#fffaf4] shadow-[0_14px_28px_rgba(53,40,30,0.14)]">
                       {secondary.signedUrl ? (
-                        <img src={secondary.signedUrl} alt={getItemName(secondary)} className="h-full w-full object-cover" />
+                        <img src={secondary.signedUrl} alt={getItemName(secondary)} className="h-full w-full object-contain p-2" />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center bg-[#f4ece3] text-[#8a7d70]">
                           <span className="material-symbols-outlined text-[34px]">styler</span>
@@ -355,9 +355,9 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
                   )}
 
                   {shoes && (
-                    <div className="absolute bottom-5 right-8 h-[94px] w-[34%] overflow-hidden rounded-[1rem] border border-white/80 bg-white shadow-[0_14px_28px_rgba(53,40,30,0.14)]">
+                    <div className="absolute bottom-5 right-8 h-[94px] w-[34%] overflow-hidden rounded-[1rem] border border-white/80 bg-[#fffaf4] shadow-[0_14px_28px_rgba(53,40,30,0.14)]">
                       {shoes.signedUrl ? (
-                        <img src={shoes.signedUrl} alt={getItemName(shoes)} className="h-full w-full object-cover" />
+                        <img src={shoes.signedUrl} alt={getItemName(shoes)} className="h-full w-full object-contain p-2" />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center bg-[#f4ece3] text-[#8a7d70]">
                           <span className="material-symbols-outlined text-[30px]">steps</span>
@@ -370,7 +370,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
                 <div className="mt-4 rounded-2xl bg-[#f4ece3] p-4">
                   <div className="mb-2 flex items-center gap-2">
                     <span className="material-symbols-outlined text-[18px] text-[#7a513b]">auto_fix_high</span>
-                    <p className="text-xs font-black uppercase tracking-[0.18em] text-[#9a6b43]">Stylist note</p>
+                    <p className="text-xs font-black uppercase tracking-[0.18em] text-[#9a6b43]">Why this works</p>
                   </div>
                   <p className="text-sm font-medium leading-6 text-[#5f564e]">{getStyleNote(outfit)}</p>
                 </div>

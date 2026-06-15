@@ -99,11 +99,11 @@ function categoryText(item?: OutfitItem | null) {
   return [item.type, item.subcategory, (item as any).category].filter(Boolean).join(' ').toLowerCase()
 }
 
-export function normalizeOutfitRole(item?: OutfitItem | null): 'top' | 'bottom' | 'dress' | 'shoes' | 'outerwear' | 'accessory' | 'unknown' {
+export function normalizeOutfitRole(item?: OutfitItem | null): 'top' | 'bottom' | 'shoes' | 'outerwear' | 'accessory' | 'unknown' {
   const value = categoryText(item)
   if (!value) return 'unknown'
   if (value.includes('shoe') || value.includes('sneaker') || value.includes('boot') || value.includes('heel') || value.includes('sandal') || value.includes('loafer')) return 'shoes'
-  if (value.includes('saree') || value.includes('sari') || value.includes('lehenga') || value.includes('anarkali') || value.includes('gown') || value.includes('dress') || value.includes('jumpsuit')) return 'dress'
+  if (value.includes('saree') || value.includes('sari') || value.includes('lehenga') || value.includes('anarkali') || value.includes('gown') || value.includes('dress') || value.includes('jumpsuit') || value.includes('romper')) return 'top'
   if (value.includes('pant') || value.includes('trouser') || value.includes('jean') || value.includes('bottom') || value.includes('short') || value.includes('skirt') || value.includes('jogger')) return 'bottom'
   if (value.includes('outer') || value.includes('jacket') || value.includes('coat') || value.includes('blazer')) return 'outerwear'
   if (value.includes('watch') || value.includes('belt') || value.includes('necklace') || value.includes('accessory') || value.includes('bag')) return 'accessory'
@@ -176,18 +176,12 @@ function signature(outfit: Outfit) {
 }
 
 function mainItemIds(outfit: Outfit) {
-  if (outfit.dress?.id) return [outfit.dress.id]
   return [outfit.top?.id, outfit.bottom?.id].filter(Boolean) as string[]
-}
-
-function isDressOutfit(outfit: Outfit) {
-  return Boolean(outfit.dress)
 }
 
 function structurePriority(outfit: Outfit, occasion: string) {
   const target = normalizeOccasion(occasion)
-  if ((target === 'work' || target === 'interview') && !isDressOutfit(outfit)) return 20
-  if ((target === 'work' || target === 'interview') && isDressOutfit(outfit)) return 0
+  if ((target === 'work' || target === 'interview') && outfit.top && outfit.bottom) return 20
   return 0
 }
 
@@ -215,16 +209,14 @@ export function validateOutfit(outfit: Outfit, wardrobe: OutfitItem[], occasion:
   if (items.some(item => !wardrobeIds.has(item.id))) reasons.push('Outfit contains an item outside the wardrobe.')
   if (!hasItem(outfit, lockedItemId)) reasons.push('Locked item was not included.')
 
-  const hasDress = Boolean(outfit.dress)
   const hasTop = Boolean(outfit.top)
   const hasBottom = Boolean(outfit.bottom)
 
-  if (hasDress && (hasTop || hasBottom)) reasons.push('Dress outfit cannot include a separate top or bottom.')
-  if (!hasDress && (!hasTop || !hasBottom)) reasons.push('Outfit needs either a dress or one top and one bottom.')
+  if (outfit.dress) reasons.push('Single-piece outfits are not used in this version.')
+  if (!hasTop || !hasBottom) reasons.push('Outfit needs one top and one bottom.')
 
   if (outfit.top && normalizeOutfitRole(outfit.top) !== 'top') reasons.push('Top slot contains the wrong item type.')
   if (outfit.bottom && normalizeOutfitRole(outfit.bottom) !== 'bottom') reasons.push('Bottom slot contains the wrong item type.')
-  if (outfit.dress && normalizeOutfitRole(outfit.dress) !== 'dress') reasons.push('Dress slot contains the wrong item type.')
   if (outfit.shoes && normalizeOutfitRole(outfit.shoes) !== 'shoes') reasons.push('Shoe slot contains the wrong item type.')
 
   const unsafeItems = items.filter(item => !isItemSafeForOccasion(item, occasion))
@@ -261,20 +253,8 @@ function createFallbackCandidates(wardrobe: OutfitItem[], occasion: string, rece
   const safeItems = wardrobe.filter(item => isItemSafeForOccasion(item, occasion))
   const tops = safeItems.filter(item => normalizeOutfitRole(item) === 'top')
   const bottoms = safeItems.filter(item => normalizeOutfitRole(item) === 'bottom')
-  const dresses = safeItems.filter(item => normalizeOutfitRole(item) === 'dress')
   const shoes = safeItems.filter(item => normalizeOutfitRole(item) === 'shoes')
   const candidates: Outfit[] = []
-
-  dresses.slice(0, 8).forEach((dress, index) => {
-    candidates.push({
-      top: null,
-      bottom: null,
-      dress,
-      shoes: shoes[index % Math.max(shoes.length, 1)] || null,
-      outerwear: null,
-      reasoning: `${dress.subcategory || 'This dress'} is suitable for ${occasion.toLowerCase()} and keeps the outfit structure clean.`,
-    })
-  })
 
   tops.slice(0, 8).forEach((top, topIndex) => {
     bottoms.slice(0, 8).forEach((bottom, bottomIndex) => {
@@ -328,11 +308,6 @@ export function polishOutfitsForOccasion({
   }
 
   const selected: Outfit[] = []
-  const target = normalizeOccasion(occasion)
-  const hasTopBottomCandidate = accepted.some(item => !isDressOutfit(item.outfit))
-  const maxDressOutfits = hasTopBottomCandidate && (target === 'work' || target === 'interview') ? 1 : limit
-  let selectedDressCount = 0
-
   for (const item of accepted.sort((a, b) => (b.score + structurePriority(b.outfit, occasion)) - (a.score + structurePriority(a.outfit, occasion)))) {
     if (selected.length >= limit) break
 
@@ -346,16 +321,7 @@ export function polishOutfitsForOccasion({
       continue
     }
 
-    if (isDressOutfit(item.outfit) && selectedDressCount >= maxDressOutfits) {
-      rejected.push({
-        signature: signature(item.outfit),
-        reasons: ['Dress outfit limit reached for this occasion.'],
-      })
-      continue
-    }
-
     selected.push(item.outfit)
-    if (isDressOutfit(item.outfit)) selectedDressCount += 1
     mainIds.forEach(id => usedMainItemIds.add(id))
   }
 

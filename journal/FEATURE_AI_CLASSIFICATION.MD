@@ -23,10 +23,9 @@ Analyzes uploaded clothing images and auto-fills rich apparel metadata.
 
 - Rate limiting per IP:
   - Key: `classify:<ip>`
-  - Limit: `10` requests per minute.
+  - Limit: `3` requests per minute.
 - Provider strategy:
-  - Primary provider selected via `getVisionProvider()`.
-  - Fallback to OpenAI vision provider if primary fails.
+  - OpenAI vision is the only classification provider.
 - Usage metering:
   - Enforced by `checkUsageLimit(userId, 'classifications')`.
   - Incremented by `incrementUsage(userId, 'classifications')` on success.
@@ -35,5 +34,4 @@ Analyzes uploaded clothing images and auto-fills rich apparel metadata.
 
 - `src/lib/vision/index.ts`
 - `src/lib/vision/OpenAIVisionProvider.ts`
-- `src/lib/vision/OllamaVisionProvider.ts`
 - `src/lib/vision/VisionProvider.ts`

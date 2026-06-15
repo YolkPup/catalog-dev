@@ -33,10 +33,12 @@ Analyze this clothing item image thoroughly. Provide detailed, accurate tags.
 Return STRICT JSON with these exact fields:
 
 {
+  "personDetected": true/false,
+  "mainItemBbox": { "x": 0.1, "y": 0.2, "width": 0.4, "height": 0.5 },
   "multipleItems": true/false,
   "detectedItems": [
     {
-      "type": "top | bottom | sweaters | shoes | dress | accessory",
+      "type": "top | bottom | sweaters | shoes | ethnic | accessory",
       "subcategory": "specific garment name",
       "style": "casual | formal | business | professional | sporty | athletic | party | ethnic | bohemian | vintage | streetwear | minimalist",
       "color": "dominant color",
@@ -51,7 +53,7 @@ Return STRICT JSON with these exact fields:
       "bbox": { "x": 0.1, "y": 0.2, "width": 0.4, "height": 0.5 }
     }
   ],
-  "type": "top | bottom | sweaters | shoes | dress | accessory",
+  "type": "top | bottom | sweaters | shoes | ethnic | accessory",
   "subcategory": "specific item name like 'crew-neck t-shirt', 'slim-fit jeans', 'leather Chelsea boots', 'pullover hoodie', 'cable-knit sweater', 'wool blazer', 'silk midi skirt'",
   "style": "casual | formal | business | professional | sporty | athletic | party | ethnic | bohemian | vintage | streetwear | minimalist",
   "color": "the ACTUAL dominant color of the clothing fabric - see COLOR RULES below",
@@ -76,6 +78,14 @@ MULTI-ITEM RULES:
 - Still choose the most visually dominant garment for the main fields, but mark multipleItems true.
 - If the image contains one garment only, set "multipleItems": false and detectedItems to [].
 
+PERSON/MODEL RULES:
+- If a human body, face, hand, mannequin, model, or person is visible, set "personDetected": true.
+- If no person/model/mannequin is visible, set "personDetected": false.
+- Always return "mainItemBbox" around the dominant wardrobe item only, even when multipleItems is false.
+- "mainItemBbox" must be tight around the clothing item, not the whole person.
+- For a model wearing one long garment, return personDetected true, multipleItems false, and mainItemBbox around the garment only.
+- For a model wearing a top and bottom, return personDetected true, multipleItems true, and bboxes for each garment.
+
 COLOR RULES - CRITICALLY IMPORTANT:
 - Look at the ACTUAL pixels of the main fabric. Do NOT guess or default to "navy blue".
 - CAREFULLY distinguish between these commonly confused colors:
@@ -93,10 +103,10 @@ COLOR RULES - CRITICALLY IMPORTANT:
 
 OCCASION RULES - USE EXACT NAMES:
 - Gym clothes, athletic wear, sporty items → "Gym/Active"
-- Dress shirts, blazers, trousers → "Work,Interview"
+- Formal shirts, blazers, trousers → "Work,Interview"
 - T-shirts, jeans, casual wear → "Casual"
-- Cocktail dresses, suits → "Formal Event,Party"
-- Sarees, lehengas, ethnic wear → "Formal Event,Party,Date Night"
+- Cocktail outfits, gowns, suits → "Formal Event,Party"
+- Sarees, lehengas, kurtas, kurtis, ethnic wear → "Formal Event,Party,Date Night"
 - An item can have MULTIPLE occasions, separated by commas
 - Use ONLY these names: Work, Casual, Date Night, Formal Event, Gym/Active, Party, Vacation, Interview
 
@@ -105,7 +115,8 @@ TYPE RULES:
 - Regular shirts, t-shirts, blouses, polos, tank tops → type "top"
 - Jeans, trousers, shorts, skirts, pants → type "bottom"
 - Sneakers, boots, sandals, heels → type "shoes"
-- Formal dresses, gowns, jumpsuits, sarees, lehengas, kurtis → type "dress"
+- Sarees, lehengas, kurtas, kurtis, anarkalis, traditional wear → type "ethnic"
+- Gowns, jumpsuits, long tunics, and one-piece western garments → type "top"
 - Watches, bags, belts, scarves, jewelry, hats → type "accessory"
 
 Be as specific as possible in subcategory. For example, instead of "shirt" say "oxford button-down shirt".
@@ -134,6 +145,8 @@ Consider the overall look and details to determine the most appropriate tags.
 
     // Default values for all fields to ensure consistency
     return {
+      personDetected: Boolean(result.personDetected),
+      mainItemBbox: result.mainItemBbox,
       multipleItems: Boolean(result.multipleItems),
       detectedItems: Array.isArray(result.detectedItems) ? result.detectedItems : [],
       type: result.type || 'top',

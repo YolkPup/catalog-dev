@@ -9,14 +9,14 @@ export const OCCASION_TO_STYLE: Record<string, string[]> = {
   'business': ['formal', 'business', 'professional'],
   'office': ['formal', 'business', 'professional'],
   'interview': ['formal', 'business', 'professional'],
-  'formal': ['formal', 'dressy'],
-  'formal event': ['formal', 'dressy'],
-  'wedding': ['formal', 'party', 'ethnic', 'dressy'],
-  'gala': ['formal', 'dressy'],
-  'date night': ['party', 'ethnic', 'dressy', 'formal'],
-  'date': ['party', 'ethnic', 'casual', 'dressy'],
-  'party': ['party', 'ethnic', 'dressy'],
-  'birthday': ['party', 'ethnic', 'dressy'],
+  'formal': ['formal', 'elevated'],
+  'formal event': ['formal', 'elevated'],
+  'wedding': ['formal', 'party', 'ethnic', 'elevated'],
+  'gala': ['formal', 'elevated'],
+  'date night': ['party', 'ethnic', 'elevated', 'formal'],
+  'date': ['party', 'ethnic', 'casual', 'elevated'],
+  'party': ['party', 'ethnic', 'elevated'],
+  'birthday': ['party', 'ethnic', 'elevated'],
   'gym': ['sporty', 'athletic'],
   'workout': ['sporty', 'athletic'],
   'fitness': ['sporty', 'athletic'],
@@ -40,7 +40,7 @@ const OCCASION_RESTRICTIONS: Record<string, {
   'interview': {
     excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'tshirt', 't-shirt', 'gym', 'athletic', 'sporty'],
     excludeStyles: ['casual', 'sporty', 'lounge', 'athletic'],
-    requireSubcategories: ['shirt', 'blouse', 'pant', 'trouser', 'slack', 'suit', 'dress']
+    requireSubcategories: ['shirt', 'blouse', 'pant', 'trouser', 'slack', 'suit']
   },
   'work': {
     excludeSubcategories: ['sweatpant', 'jogger', 'shorts', 'hoodie', 'sweatshirt', 'gym', 'athletic', 'sporty'],
@@ -67,13 +67,13 @@ const OCCASION_RESTRICTIONS: Record<string, {
     excludeStyles: ['casual', 'sporty', 'lounge', 'athletic']
   },
   'gym': {
-    excludeStyles: ['formal', 'business', 'dressy', 'ethnic']
+    excludeStyles: ['formal', 'business', 'elevated', 'ethnic']
   },
   'workout': {
-    excludeStyles: ['formal', 'business', 'dressy', 'ethnic']
+    excludeStyles: ['formal', 'business', 'elevated', 'ethnic']
   },
   'fitness': {
-    excludeStyles: ['formal', 'business', 'dressy', 'ethnic']
+    excludeStyles: ['formal', 'business', 'elevated', 'ethnic']
   },
   'casual': {
     excludeSubcategories: ['gym', 'athletic', 'sporty', 'sweatpant', 'jogger', 'track'],
@@ -218,8 +218,9 @@ function normalizeType(type: string): string {
   const t = type.toLowerCase().trim()
   if (t === 'dress' || t.includes('dress') || t.includes('gown') || t.includes('jumpsuit') ||
     t.includes('romper') || t.includes('saree') || t.includes('sari') ||
-    t.includes('lehenga') || t.includes('anarkali') || t.includes('kurti')) {
-    return 'dress'
+    t.includes('lehenga') || t.includes('anarkali') || t.includes('kurti') ||
+    t.includes('kurta') || t.includes('ethnic') || t.includes('traditional')) {
+    return 'top'
   }
   if (t === 'sweaters' || t.includes('sweater') || t.includes('hoodie') ||
     t.includes('cardigan') || t.includes('pullover') || t.includes('sweatshirt')) {
@@ -300,12 +301,12 @@ export class OllamaOutfitProvider implements OutfitProvider {
     const bottoms = normalizedWardrobe.filter(item => item.normalizedType === 'bottom')
     const shoes = normalizedWardrobe.filter(item => item.normalizedType === 'shoes')
     const outerwear = normalizedWardrobe.filter(item => item.normalizedType === 'outerwear')
-    const dresses = normalizedWardrobe.filter(item => item.normalizedType === 'dress')
+    const dresses: (OutfitItem & { normalizedType: string })[] = []
 
-    console.log(`[OUTFIT] Filtered: ${tops.length} tops, ${bottoms.length} bottoms, ${shoes.length} shoes, ${dresses.length} dresses`)
+    console.log(`[OUTFIT] Filtered: ${tops.length} tops, ${bottoms.length} bottoms, ${shoes.length} shoes`)
 
     // If there is no complete main outfit structure, try fallback type detection.
-    if ((tops.length === 0 || bottoms.length === 0) && dresses.length === 0) {
+    if (tops.length === 0 || bottoms.length === 0) {
       if (!this.allowAlgorithmicFallback) {
         console.log('[OUTFIT] No complete typed outfit structure for AI generation')
         return []
@@ -377,25 +378,18 @@ export class OllamaOutfitProvider implements OutfitProvider {
     })
     const safeShoes = shoes.filter(s => isItemAllowedForOccasion(s, occasion).allowed)
     const safeOuterwear = outerwear.filter(o => isItemAllowedForOccasion(o, occasion).allowed)
-    const safeDresses = dresses.filter(d => {
-      const check = isItemAllowedForOccasion(d, occasion)
-      if (!check.allowed) console.log(`[OUTFIT] AI-filter rejected dress "${d.subcategory}" (occasion: ${d.occasion}): ${check.reason}`)
-      return check.allowed
-    })
 
     // STRICT: No fallback — only use filtered items
     const finalTops = safeTops
     const finalBottoms = safeBottoms
     const finalShoes = safeShoes
     const finalOuterwear = safeOuterwear
-    const finalDresses = safeDresses
 
-    console.log(`[OUTFIT] AI pre-filter: ${finalTops.length}/${tops.length} tops, ${finalBottoms.length}/${bottoms.length} bottoms, ${finalDresses.length}/${dresses.length} dresses for ${occasion}`)
+    console.log(`[OUTFIT] AI pre-filter: ${finalTops.length}/${tops.length} tops, ${finalBottoms.length}/${bottoms.length} bottoms for ${occasion}`)
 
     // If no items left after filtering, return empty
     const hasTopBottom = finalTops.length > 0 && finalBottoms.length > 0
-    const hasDresses = finalDresses.length > 0
-    if (!hasTopBottom && !hasDresses) {
+    if (!hasTopBottom) {
       console.log('[OUTFIT] No items left after strict occasion filter')
       return []
     }
@@ -409,44 +403,15 @@ export class OllamaOutfitProvider implements OutfitProvider {
       wardrobeSummary.tops = finalTops.map(t => ({ id: t.id, subcategory: t.subcategory, style: t.style, color: t.color, occasion: t.occasion }))
       wardrobeSummary.bottoms = finalBottoms.map(b => ({ id: b.id, subcategory: b.subcategory, style: b.style, color: b.color, occasion: b.occasion }))
     }
-    if (hasDresses) {
-      wardrobeSummary.dresses = finalDresses.map(d => ({ id: d.id, subcategory: d.subcategory, style: d.style, color: d.color, occasion: d.occasion }))
-    }
+    
 
-    // Build outfit format rules based on available items
-    let outfitRules = ''
-    let outfitFormat = ''
-    if (hasTopBottom && hasDresses) {
-      outfitRules = `- Each outfit can EITHER have a "topId" + "bottomId" OR a "dressId" (NOT both)
-- Dresses are full outfits by themselves — pair with shoes only
-- Mix dress-based and top+bottom outfits for variety`
-      outfitFormat = `{
-    "topId": "item-id or null (use for top+bottom outfits)",
-    "bottomId": "item-id or null (use for top+bottom outfits)",
-    "dressId": "item-id or null (use for dress outfits)",
-    "shoesId": "item-id or null",
-    "reasoning": "why this works for ${occasion}"
-  }`
-    } else if (hasDresses) {
-      outfitRules = `- Each outfit should use a DRESS as the main piece
-- Dresses are full outfits by themselves — pair with shoes only
-- Set topId and bottomId to null for dress outfits`
-      outfitFormat = `{
-    "topId": null,
-    "bottomId": null,
-    "dressId": "exact-item-id-from-wardrobe",
-    "shoesId": "item-id or null",
-    "reasoning": "why this works for ${occasion}"
-  }`
-    } else {
-      outfitRules = `- Each outfit MUST have exactly one TOP and one BOTTOM`
-      outfitFormat = `{
+    const outfitRules = `- Each outfit MUST have exactly one TOP and one BOTTOM`
+    const outfitFormat = `{
     "topId": "exact-item-id-from-wardrobe",
     "bottomId": "exact-item-id-from-wardrobe",
     "shoesId": "item-id or null",
     "reasoning": "why this works for ${occasion}"
   }`
-    }
 
     const prompt = `You are a fashion stylist AI. Generate 3 perfect outfit combinations.
 
@@ -507,61 +472,36 @@ Return ONLY a valid JSON array with exactly 3 outfits (or fewer if not enough it
       // Convert to Outfit objects, ensuring no repeated items
       const usedTopIds = new Set<string>()
       const usedBottomIds = new Set<string>()
-      const usedDressIds = new Set<string>()
       const outfits: Outfit[] = []
 
       for (const s of suggestions.slice(0, 6)) { // Check up to 6 suggestions to find 3 unique
         if (outfits.length >= 3) break
 
-        // Check if this is a dress-based outfit
-        if (s.dressId) {
-          const dress = finalDresses.find(d => d.id === s.dressId) || finalDresses.find(d => d.id === s.dressId?.toString())
-          if (!dress) {
-            console.log('[OUTFIT] Missing dress - dressId:', s.dressId)
-            continue
-          }
-          if (usedDressIds.has(dress.id)) {
-            console.log('[OUTFIT] Skipping duplicate dress:', dress.subcategory)
-            continue
-          }
-          const shoe = s.shoesId ? (finalShoes.find(shoe => shoe.id === s.shoesId) || finalShoes.find(shoe => shoe.id === s.shoesId?.toString())) : null
-          usedDressIds.add(dress.id)
-          outfits.push({
-            top: null,
-            bottom: null,
-            dress,
-            shoes: shoe || null,
-            outerwear: null,
-            reasoning: s.reasoning || 'AI-generated dress outfit'
-          })
-        } else {
-          // Top+bottom outfit
-          const top = finalTops.find(t => t.id === s.topId) || finalTops.find(t => t.id === s.topId?.toString())
-          const bottom = finalBottoms.find(b => b.id === s.bottomId) || finalBottoms.find(b => b.id === s.bottomId?.toString())
-          const shoe = s.shoesId ? (finalShoes.find(shoe => shoe.id === s.shoesId) || finalShoes.find(shoe => shoe.id === s.shoesId?.toString())) : null
+        const top = finalTops.find(t => t.id === s.topId) || finalTops.find(t => t.id === s.topId?.toString())
+        const bottom = finalBottoms.find(b => b.id === s.bottomId) || finalBottoms.find(b => b.id === s.bottomId?.toString())
+        const shoe = s.shoesId ? (finalShoes.find(shoe => shoe.id === s.shoesId) || finalShoes.find(shoe => shoe.id === s.shoesId?.toString())) : null
 
-          if (!top || !bottom) {
-            console.log('[OUTFIT] Missing item - topId:', s.topId, 'bottomId:', s.bottomId)
-            continue
-          }
-
-          // Skip if top or bottom already used in another outfit
-          if (usedTopIds.has(top.id) || usedBottomIds.has(bottom.id)) {
-            console.log('[OUTFIT] Skipping duplicate - top:', top.subcategory, 'bottom:', bottom.subcategory)
-            continue
-          }
-
-          usedTopIds.add(top.id)
-          usedBottomIds.add(bottom.id)
-          outfits.push({
-            top,
-            bottom,
-            dress: null,
-            shoes: shoe || null,
-            outerwear: null,
-            reasoning: s.reasoning || 'AI-generated outfit'
-          })
+        if (!top || !bottom) {
+          console.log('[OUTFIT] Missing item - topId:', s.topId, 'bottomId:', s.bottomId)
+          continue
         }
+
+        // Skip if top or bottom already used in another outfit
+        if (usedTopIds.has(top.id) || usedBottomIds.has(bottom.id)) {
+          console.log('[OUTFIT] Skipping duplicate - top:', top.subcategory, 'bottom:', bottom.subcategory)
+          continue
+        }
+
+        usedTopIds.add(top.id)
+        usedBottomIds.add(bottom.id)
+        outfits.push({
+          top,
+          bottom,
+          dress: null,
+          shoes: shoe || null,
+          outerwear: null,
+          reasoning: s.reasoning || 'AI-generated outfit'
+        })
       }
 
       console.log('[OUTFIT] AI generated', outfits.length, 'unique outfits')
@@ -587,7 +527,10 @@ Return ONLY a valid JSON array with exactly 3 outfits (or fewer if not enough it
       const sub = (item.subcategory || '').toLowerCase()
       return sub.includes('shirt') || sub.includes('top') || sub.includes('blouse') ||
         sub.includes('t-shirt') || sub.includes('sweater') || sub.includes('hoodie') ||
-        sub.includes('jacket') || sub.includes('coat') || sub.includes('sweatshirt')
+        sub.includes('jacket') || sub.includes('coat') || sub.includes('sweatshirt') ||
+        sub.includes('gown') || sub.includes('jumpsuit') || sub.includes('romper') ||
+        sub.includes('saree') || sub.includes('sari') || sub.includes('lehenga') ||
+        sub.includes('anarkali') || sub.includes('kurti') || sub.includes('kurta')
     })
 
     const bottoms = wardrobe.filter(item => {
@@ -608,15 +551,9 @@ Return ONLY a valid JSON array with exactly 3 outfits (or fewer if not enough it
         type.includes('blazer')
     })
 
-    const dresses = wardrobe.filter(item => {
-      const sub = (item.subcategory || '').toLowerCase()
-      const type = (item.type || '').toLowerCase()
-      return type === 'dress' || sub.includes('dress') || sub.includes('gown') ||
-        sub.includes('jumpsuit') || sub.includes('romper') || sub.includes('saree') ||
-        sub.includes('lehenga') || sub.includes('anarkali')
-    })
+    const dresses: OutfitItem[] = []
 
-    console.log(`[OUTFIT] Fallback: ${tops.length} tops, ${bottoms.length} bottoms, ${dresses.length} dresses`)
+    console.log(`[OUTFIT] Fallback: ${tops.length} tops, ${bottoms.length} bottoms`)
 
     return this.algorithmicMatch(tops, bottoms, shoes, outerwear, dresses, occasion, occasionDescription, recentlyWornTopIds)
   }
@@ -654,14 +591,6 @@ Return ONLY a valid JSON array with exactly 3 outfits (or fewer if not enough it
       return check.allowed
     })
 
-    const allowedDresses = dresses.filter(d => {
-      const check = isItemAllowedForOccasion(d, occasion)
-      if (!check.allowed) {
-        console.log(`[OUTFIT] Filtered out dress ${d.subcategory}: ${check.reason}`)
-      }
-      return check.allowed
-    })
-
     // STRICT: Use allowed items only, no fallback
     let availableTops = allowedTops
     let availableBottoms = allowedBottoms
@@ -673,19 +602,17 @@ Return ONLY a valid JSON array with exactly 3 outfits (or fewer if not enough it
     }
 
     const hasTopBottom = availableBottoms.length > 0 && availableTops.length > 0
-    const hasDresses = allowedDresses.length > 0
 
-    if (!hasTopBottom && !hasDresses) {
+    if (!hasTopBottom) {
       console.log('[OUTFIT] No items left after strict occasion filter in algorithmic matching')
       return []
     }
 
-    console.log(`[OUTFIT] After restrictions: ${availableTops.length} tops, ${availableBottoms.length} bottoms, ${allowedDresses.length} dresses`)
+    console.log(`[OUTFIT] After restrictions: ${availableTops.length} tops, ${availableBottoms.length} bottoms`)
 
     const outfits: Outfit[] = []
     const usedTops = new Set<string>()
     const usedBottoms = new Set<string>()
-    const usedDresses = new Set<string>()
 
     // Generate top+bottom outfits
     if (hasTopBottom) {
@@ -743,37 +670,6 @@ Return ONLY a valid JSON array with exactly 3 outfits (or fewer if not enough it
           top,
           bottom,
           dress: null,
-          shoes: matchingShoes,
-          outerwear: null,
-          reasoning
-        })
-      }
-    }
-
-    // Generate dress-based outfits (fill remaining slots up to 3)
-    if (hasDresses) {
-      for (let i = 0; i < allowedDresses.length && outfits.length < 3; i++) {
-        const dress = allowedDresses[i]
-        if (!dress || usedDresses.has(dress.id)) continue
-        usedDresses.add(dress.id)
-
-        const matchingShoes = shoes.length > 0 ? shoes[Math.floor(Math.random() * shoes.length)] : null
-
-        let reasoning = `${dress.style || 'elegant'} ${dress.subcategory || 'dress'}`
-        if (occasionDescription) {
-          reasoning += `. ${occasionDescription}`
-        } else if (targetStyles.includes('formal')) {
-          reasoning += '. A stunning choice for formal settings'
-        } else if (targetStyles.includes('party')) {
-          reasoning += '. Perfect for making an entrance'
-        } else {
-          reasoning += '. Effortlessly stylish'
-        }
-
-        outfits.push({
-          top: null,
-          bottom: null,
-          dress,
           shoes: matchingShoes,
           outerwear: null,
           reasoning

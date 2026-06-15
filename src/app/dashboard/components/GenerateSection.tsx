@@ -170,8 +170,8 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const handleWear = async (o: any, index: number) => {
     setActionLoading(prev => ({ ...prev, [index]: true }))
     try {
-      const topId = o.dress ? o.dress.id : o.top?.id
-      const bottomId = o.dress ? null : o.bottom?.id
+      const topId = o.top?.id
+      const bottomId = o.bottom?.id
 
       if (topId) await supabase.from('clothing_items').update({ last_worn: new Date().toISOString() }).eq('id', topId)
       if (bottomId) await supabase.from('clothing_items').update({ last_worn: new Date().toISOString() }).eq('id', bottomId)
@@ -201,9 +201,10 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
       const savePayload = {
         user_id: user.id,
         occasion,
-        top_id: o.dress ? o.dress.id : o.top?.id,
-        bottom_id: o.dress ? null : o.bottom?.id,
+        top_id: o.top?.id,
+        bottom_id: o.bottom?.id,
         shoes_id: o.shoes?.id || null,
+        reasoning: o.reasoning || null,
       }
       const { error } = await supabase.from('saved_outfits').insert(savePayload)
       if (error) {
@@ -225,6 +226,58 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
     }
   }
 
+  const sentenceCase = (value?: string) => {
+    const text = (value || '').trim()
+    if (!text) return ''
+    return text.charAt(0).toUpperCase() + text.slice(1)
+  }
+
+  const itemName = (item: any, fallback: string) => {
+    return sentenceCase(item?.subcategory || item?.type || fallback)
+  }
+
+  const itemMeta = (item: any) => {
+    return [item?.color, item?.style].filter(Boolean).join(' • ')
+  }
+
+  const fullItem = (item: any) => {
+    if (!item?.id) return null
+    return items.find(i => i.id === item.id) || item
+  }
+
+  const outfitPieces = (o: any) => {
+    const pieces = [
+      { role: 'Top', item: o.top, icon: 'checkroom' },
+      { role: 'Bottom', item: o.bottom, icon: 'straighten' },
+      { role: 'Shoes', item: o.shoes, icon: 'steps' },
+    ]
+
+    return pieces.filter(piece => piece.item)
+  }
+
+  const lookTitle = (o: any) => {
+    const top = itemName(o.top, 'Top')
+    const bottom = itemName(o.bottom, 'Bottom')
+    return `${top} with ${bottom}`
+  }
+
+  const lookSubtitle = (o: any) => {
+    const colors = outfitPieces(o)
+      .map(piece => piece.item?.color)
+      .filter(Boolean)
+      .slice(0, 3)
+      .join(', ')
+
+    return colors ? `${sentenceCase(colors)} palette` : `${occasion} ready`
+  }
+
+  const trustSignals = (o: any) => [
+    { icon: 'checkroom', label: 'Using only your wardrobe' },
+    { icon: 'event_available', label: `Filtered for ${occasion}` },
+    ...(o.shoes ? [{ icon: 'done_all', label: 'Complete outfit' }] : []),
+    ...(occasionMemory.count > 0 ? [{ icon: 'history', label: 'Avoided recently worn items' }] : []),
+  ]
+
   if (showResults) {
     return (
       <div className="min-h-screen px-4 pb-24 pt-5 text-[#171412] sm:px-6 lg:px-8 lg:pb-10">
@@ -242,7 +295,9 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                 <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9a6b43]">AI Stylist</p>
                 <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">{occasion} outfits</h1>
                 <p className="mt-3 max-w-2xl text-sm font-medium leading-7 text-[#756b63]">
-                  These looks are generated from wardrobe items already in your closet.
+                  {outfits.length > 0
+                    ? `${outfits.length} occasion-ready look${outfits.length === 1 ? '' : 's'} generated from wardrobe items already in your closet.`
+                    : 'These looks are generated from wardrobe items already in your closet.'}
                 </p>
               </div>
               <button
@@ -278,105 +333,116 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
 
           {!loading && outfits.length > 0 && (
             <div className="space-y-5">
-              {outfits.map((o, index) => (
-                <article key={index} className="border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)] overflow-hidden rounded-[1.75rem]">
-                  <div className="grid gap-0 lg:grid-cols-[1fr_360px]">
-                    <div className="p-5 sm:p-6">
-                      <div className="mb-5 flex items-start justify-between gap-4">
+              {outfits.map((o, index) => {
+                const pieces = outfitPieces(o)
+                const signals = trustSignals(o)
+                const note = sentenceCase(o.reasoning) || `This combination is filtered for ${occasion.toLowerCase()} and uses pieces already in your wardrobe.`
+
+                return (
+                  <article key={index} className="overflow-hidden rounded-[1.75rem] border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)]">
+                    <div className="border-b border-[#eadfd4] bg-[#fbf7f1] px-5 py-5 sm:px-6">
+                      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                         <div>
-                          <p className="text-xs font-black uppercase tracking-[0.2em] text-[#9a6b43]">Look {index + 1}</p>
-                          <h2 className="mt-1 text-2xl font-black tracking-tight">Look {index + 1}</h2>
-                        </div>
-                        <span className="rounded-full bg-[#f1e8dd] px-3 py-1.5 text-xs font-extrabold text-[#7a513b]">{occasion}</span>
-                      </div>
-
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        {(o.dress
-                          ? [
-                            { label: 'Dress', item: o.dress, icon: 'checkroom' },
-                            { label: 'Shoes', item: o.shoes, icon: 'steps' },
-                          ]
-                          : [
-                            { label: 'Top', item: o.top, icon: 'shirt' },
-                            { label: 'Bottom', item: o.bottom, icon: 'straighten' },
-                            { label: 'Shoes', item: o.shoes, icon: 'steps' },
-                          ]
-                        ).filter(x => x.item).map((x) => {
-                          const full = items.find(i => i.id === x.item.id)
-                          return (
-                            <div key={x.label} className="overflow-hidden rounded-2xl border border-[#eadfd4] bg-[#fffaf4]">
-                              <div className="h-40 bg-[#f4ece3]">
-                                {full?.signedUrl ? (
-                                  <img src={full.signedUrl} alt={x.label} className="h-full w-full object-cover" />
-                                ) : (
-                                  <div className="flex h-full w-full items-center justify-center text-[#8a7d70]">
-                                    <span className="material-symbols-outlined text-[34px]">{x.icon}</span>
-                                  </div>
-                                )}
-                              </div>
-                              <div className="p-3">
-                                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#9a6b43]">{x.label}</p>
-                                <p className="mt-1 truncate text-sm font-extrabold capitalize">{x.item.subcategory || x.label}</p>
-                                <p className="text-xs font-bold capitalize text-[#8a7d70]">{x.item.color || 'Color not set'}</p>
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-
-                      {o.reasoning && (
-                        <div className="mt-5 rounded-2xl bg-[#f4ece3] p-4">
-                          <div className="mb-2 flex items-center gap-2">
-                            <span className="material-symbols-outlined text-[18px] text-[#7a513b]">auto_fix_high</span>
-                            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#9a6b43]">Stylist note</p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-[#14110f] px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-[#fffaf4]">
+                              Look {index + 1}
+                            </span>
+                            <span className="rounded-full border border-[#eadfd4] bg-white px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-[#7a513b]">
+                              {occasion}
+                            </span>
                           </div>
-                          <p className="text-sm font-medium leading-7 text-[#5b5048]">{o.reasoning}</p>
+                          <h2 className="mt-4 text-2xl font-black tracking-tight sm:text-3xl">{lookTitle(o)}</h2>
+                          <p className="mt-2 text-sm font-bold capitalize text-[#756b63]">{lookSubtitle(o)}</p>
                         </div>
-                      )}
+                        <div className="flex flex-wrap gap-2 lg:max-w-sm lg:justify-end">
+                          {signals.map(signal => (
+                            <span key={signal.label} className="inline-flex items-center gap-1.5 rounded-full border border-[#eadfd4] bg-white px-3 py-1.5 text-xs font-extrabold text-[#5f564e]">
+                              <span className="material-symbols-outlined text-[15px] text-[#7a513b]">{signal.icon}</span>
+                              {signal.label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
                     </div>
 
-                    <aside className="border-t border-[#eadfd4] bg-[#fbf7f1] p-5 lg:border-l lg:border-t-0">
-                      <div className="rounded-2xl border border-[#eadfd4] bg-white p-5">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#f1e8dd] text-[#7a513b]">
-                          <span className="material-symbols-outlined text-[24px]">checklist</span>
+                    <div className="grid gap-0 lg:grid-cols-[1fr_340px]">
+                      <div className="p-5 sm:p-6">
+                        <div className="grid gap-3 sm:grid-cols-3">
+                          {pieces.map((piece) => {
+                            const full = fullItem(piece.item)
+                            const imageUrl = full?.signedUrl || piece.item?.signedUrl
+
+                            return (
+                              <div key={piece.role} className="overflow-hidden rounded-2xl border border-[#eadfd4] bg-[#fffaf4]">
+                                <div className="flex h-44 items-center justify-center bg-[#f4ece3] p-3">
+                                  {imageUrl ? (
+                                    <img src={imageUrl} alt={itemName(piece.item, piece.role)} className="h-full w-full object-contain" />
+                                  ) : (
+                                    <div className="flex h-full w-full items-center justify-center text-[#8a7d70]">
+                                      <span className="material-symbols-outlined text-[34px]">{piece.icon}</span>
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="p-3.5">
+                                  <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#9a6b43]">{piece.role}</p>
+                                  <p className="mt-1 line-clamp-2 min-h-10 text-sm font-extrabold capitalize leading-5">{itemName(piece.item, piece.role)}</p>
+                                  <p className="mt-1 text-xs font-bold capitalize text-[#8a7d70]">{itemMeta(piece.item) || 'Details not set'}</p>
+                                </div>
+                              </div>
+                            )
+                          })}
                         </div>
-                        <h3 className="mt-4 text-lg font-black tracking-tight">Ready to use</h3>
-                        <p className="mt-2 text-sm font-medium leading-6 text-[#756b63]">
-                          Save this look for later or mark it as worn today. Catalogg keeps your best combinations organized for repeat use.
-                        </p>
+
+                        <div className="mt-5 rounded-2xl border border-[#eadfd4] bg-[#fffaf4] p-4">
+                          <div className="mb-2 flex items-center gap-2">
+                            <span className="material-symbols-outlined text-[18px] text-[#7a513b]">auto_fix_high</span>
+                            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#9a6b43]">Why this works</p>
+                          </div>
+                          <p className="text-sm font-medium leading-7 text-[#5b5048]">{note}</p>
+                        </div>
                       </div>
 
-                      {actionMessage[index] && (
-                        <div className={`mt-4 rounded-xl border px-3 py-2 text-center text-sm font-extrabold ${actionType[index] === 'success'
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                          : 'border-red-200 bg-red-50 text-red-700'
-                          }`}>
-                          {actionMessage[index]}
+                      <aside className="border-t border-[#eadfd4] bg-[#fbf7f1] p-5 lg:border-l lg:border-t-0">
+                        <div className="rounded-2xl border border-[#eadfd4] bg-white p-5">
+                          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#9a6b43]">Next action</p>
+                          <h3 className="mt-2 text-xl font-black tracking-tight">Keep this look</h3>
+                          <p className="mt-2 text-sm font-medium leading-6 text-[#756b63]">
+                            Save it for later, or mark it worn so Catalogg avoids repeating the same combination too often.
+                          </p>
                         </div>
-                      )}
 
-                      <div className="mt-4 grid grid-cols-2 gap-3">
-                        <button
-                          onClick={() => handleWear(o, index)}
-                          disabled={actionLoading[index]}
-                          className="bg-[#14110f] text-[#fffaf4] shadow-[0_16px_32px_rgba(20,17,15,0.18)] hover:bg-[#2b241f] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold transition-colors disabled:opacity-60"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">checkroom</span>
-                          Wear today
-                        </button>
-                        <button
-                          onClick={() => handleSave(o, index)}
-                          disabled={actionLoading[index]}
-                          className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#ded3c7] bg-white px-4 py-3 text-sm font-extrabold text-[#332b25] transition-colors hover:bg-[#fffaf4] disabled:opacity-60"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">bookmark</span>
-                          Save outfit
-                        </button>
-                      </div>
-                    </aside>
-                  </div>
-                </article>
-              ))}
+                        {actionMessage[index] && (
+                          <div className={`mt-4 rounded-xl border px-3 py-2 text-center text-sm font-extrabold ${actionType[index] === 'success'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                            : 'border-red-200 bg-red-50 text-red-700'
+                            }`}>
+                            {actionMessage[index]}
+                          </div>
+                        )}
+
+                        <div className="mt-4 grid gap-3">
+                          <button
+                            onClick={() => handleWear(o, index)}
+                            disabled={actionLoading[index]}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#14110f] px-4 py-3.5 text-sm font-extrabold text-[#fffaf4] shadow-[0_16px_32px_rgba(20,17,15,0.18)] transition-colors hover:bg-[#2b241f] disabled:opacity-60"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">checkroom</span>
+                            Wear today
+                          </button>
+                          <button
+                            onClick={() => handleSave(o, index)}
+                            disabled={actionLoading[index]}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#ded3c7] bg-white px-4 py-3.5 text-sm font-extrabold text-[#332b25] transition-colors hover:bg-[#fffaf4] disabled:opacity-60"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">bookmark</span>
+                            Save outfit
+                          </button>
+                        </div>
+                      </aside>
+                    </div>
+                  </article>
+                )
+              })}
             </div>
           )}
         </div>
