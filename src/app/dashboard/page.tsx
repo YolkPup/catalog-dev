@@ -43,12 +43,14 @@ function ThemeToggle() {
 
 export default function Dashboard() {
   const [activeSection, setActiveSection] = useState<
-    'home' | 'wardrobe' | 'generate' | 'saved' | 'profile'
+    'home' | 'wardrobe' | 'favorites' | 'generate' | 'saved' | 'profile'
   >('home')
   const [user, setUser] = useState<any>(null)
   const [items, setItems] = useState<any[]>([])
+  const [loadingDashboard, setLoadingDashboard] = useState(true)
   const [showAddModal, setShowAddModal] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [savedInitialTab, setSavedInitialTab] = useState<'saved' | 'history'>('saved')
   const router = useRouter()
 
   const fetchItems = async () => {
@@ -74,23 +76,46 @@ export default function Dashboard() {
 
   useEffect(() => {
     const init = async () => {
-      const { data } = await supabase.auth.getUser()
-      if (!data.user) {
-        router.push('/login')
-      } else {
-        setUser(data.user)
+      try {
+        const { data } = await supabase.auth.getUser()
+        if (!data.user) {
+          router.push('/login')
+          return
+        }
+
         await fetchItems()
+        setUser(data.user)
+      } finally {
+        setLoadingDashboard(false)
       }
     }
     init()
   }, [router])
+
+  useEffect(() => {
+    const closeMenu = window.setTimeout(() => {
+      setIsMobileMenuOpen(false)
+    }, 0)
+
+    return () => window.clearTimeout(closeMenu)
+  }, [activeSection])
 
   const handleAddItem = () => {
     setShowAddModal(true)
     setActiveSection('wardrobe')
   }
 
-  if (!user) {
+  const openSavedOutfits = () => {
+    setSavedInitialTab('saved')
+    setActiveSection('saved')
+  }
+
+  const openOutfitHistory = () => {
+    setSavedInitialTab('history')
+    setActiveSection('saved')
+  }
+
+  if (loadingDashboard || !user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="flex flex-col items-center gap-3">
@@ -112,11 +137,14 @@ export default function Dashboard() {
             items={items}
             setActiveSection={setActiveSection}
             onAddItem={handleAddItem}
+            onOpenSaved={openSavedOutfits}
+            onOpenHistory={openOutfitHistory}
           />
         )
       case 'wardrobe':
         return (
           <WardrobeSection
+            key="wardrobe"
             user={user}
             items={items}
             fetchItems={fetchItems}
@@ -124,10 +152,20 @@ export default function Dashboard() {
             onModalClosed={() => setShowAddModal(false)}
           />
         )
+      case 'favorites':
+        return (
+          <WardrobeSection
+            key="favorites"
+            user={user}
+            items={items}
+            fetchItems={fetchItems}
+            initialShowFavouritesOnly
+          />
+        )
       case 'generate':
         return <GenerateSection user={user} items={items} />
       case 'saved':
-        return <SavedOutfitsSection user={user} items={items} />
+        return <SavedOutfitsSection user={user} items={items} initialTab={savedInitialTab} />
       case 'profile':
         return <ProfileSection user={user} />
       default:
@@ -161,13 +199,14 @@ export default function Dashboard() {
         {/* Nav items */}
         <nav className="flex-1 px-3 py-4 space-y-1">
           {SIDEBAR_TABS.map((tab) => {
-            const isActive = activeSection === tab.id
+            const isActive = activeSection === tab.id || (activeSection === 'favorites' && tab.id === 'wardrobe')
             return (
               <button
                 key={tab.id}
                 onClick={() => {
-                  setActiveSection(tab.id as any)
                   setIsMobileMenuOpen(false)
+                  if (tab.id === 'saved') setSavedInitialTab('saved')
+                  setActiveSection(tab.id as any)
                 }}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${isActive
                   ? 'bg-[#14110f] text-[#fffaf4] shadow-sm'

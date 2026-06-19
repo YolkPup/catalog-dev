@@ -9,6 +9,7 @@ export interface VisionResult {
   multipleItems?: boolean
   detectedItems?: Array<{
     type?: string
+    category?: string
     subcategory?: string
     color?: string
     style?: string
@@ -28,6 +29,7 @@ export interface VisionResult {
     }
   }>
   type: string
+  category?: string
   subcategory: string
   style: string
   color: string

@@ -38,7 +38,7 @@ Return STRICT JSON with these exact fields:
   "multipleItems": true/false,
   "detectedItems": [
     {
-      "type": "top | bottom | sweaters | shoes | ethnic | accessory",
+      "type": "top | bottom | sweaters | shoes | dress | ethnic | accessory",
       "subcategory": "specific garment name",
       "style": "casual | formal | business | professional | sporty | athletic | party | ethnic | bohemian | vintage | streetwear | minimalist",
       "color": "dominant color",
@@ -53,7 +53,7 @@ Return STRICT JSON with these exact fields:
       "bbox": { "x": 0.1, "y": 0.2, "width": 0.4, "height": 0.5 }
     }
   ],
-  "type": "top | bottom | sweaters | shoes | ethnic | accessory",
+  "type": "top | bottom | sweaters | shoes | dress | ethnic | accessory",
   "subcategory": "specific item name like 'crew-neck t-shirt', 'slim-fit jeans', 'leather Chelsea boots', 'pullover hoodie', 'cable-knit sweater', 'wool blazer', 'silk midi skirt'",
   "style": "casual | formal | business | professional | sporty | athletic | party | ethnic | bohemian | vintage | streetwear | minimalist",
   "color": "the ACTUAL dominant color of the clothing fabric - see COLOR RULES below",
@@ -116,7 +116,7 @@ TYPE RULES:
 - Jeans, trousers, shorts, skirts, pants → type "bottom"
 - Sneakers, boots, sandals, heels → type "shoes"
 - Sarees, lehengas, kurtas, kurtis, anarkalis, traditional wear → type "ethnic"
-- Gowns, jumpsuits, long tunics, and one-piece western garments → type "top"
+- Dresses, gowns, jumpsuits, rompers, and one-piece western garments → type "dress"
 - Watches, bags, belts, scarves, jewelry, hats → type "accessory"
 
 Be as specific as possible in subcategory. For example, instead of "shirt" say "oxford button-down shirt".

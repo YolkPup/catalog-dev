@@ -19,8 +19,14 @@ const PUBLIC_ROUTES = [
 
 // API routes that don't require authentication
 const PUBLIC_API_ROUTES = [
-    '/api/init-favourites',
     '/api/razorpay/webhook',
+]
+
+const AUTH_ENTRY_ROUTES = [
+    '/',
+    '/login',
+    '/signup',
+    '/onboarding-start',
 ]
 
 export async function proxy(request: NextRequest) {
@@ -32,11 +38,6 @@ export async function proxy(request: NextRequest) {
         pathname.startsWith('/favicon') ||
         pathname.match(/\.(svg|png|jpg|jpeg|gif|ico|webp|woff2?|ttf)$/)
     ) {
-        return NextResponse.next()
-    }
-
-    // Allow public routes
-    if (PUBLIC_ROUTES.includes(pathname)) {
         return NextResponse.next()
     }
 
@@ -79,6 +80,15 @@ export async function proxy(request: NextRequest) {
 
     // Refresh session and check if user is authenticated
     const { data: { user } } = await supabase.auth.getUser()
+
+    if (AUTH_ENTRY_ROUTES.includes(pathname) && user) {
+        return NextResponse.redirect(new URL('/dashboard', request.url))
+    }
+
+    // Allow public routes after refreshing any existing session cookies.
+    if (PUBLIC_ROUTES.includes(pathname)) {
+        return response
+    }
 
     if (!user) {
         // Redirect unauthenticated users to login

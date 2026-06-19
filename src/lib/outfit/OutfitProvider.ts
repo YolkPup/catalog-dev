@@ -21,6 +21,13 @@ export interface Outfit {
   shoes: OutfitItem | null
   outerwear: OutfitItem | null
   reasoning: string
+  styleNote?: string
+  agentBadges?: string[]
+  agentReview?: {
+    score: number
+    reviewedBy: string
+    checks: string[]
+  }
 }
 
 export interface OutfitProvider {
@@ -32,4 +39,3 @@ export interface OutfitProvider {
     lockedItemId?: string
   ): Promise<Outfit[]>
 }
-

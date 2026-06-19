@@ -9,7 +9,6 @@ interface ProfileSectionProps {
 }
 
 const STYLE_OPTIONS = ['Minimal', 'Classic', 'Streetwear', 'Ethnic', 'Formal', 'Bold Colors', 'Soft Neutrals', 'Athleisure']
-const FIT_OPTIONS = ['Tailored', 'Relaxed', 'Oversized', 'Body-skimming', 'No preference']
 const COLOR_OPTIONS = ['Neutrals', 'Earth tones', 'Dark colors', 'Pastels', 'Bright colors', 'No preference']
 const STYLE_PROFILE_KEY = 'catalogg-style-profile'
 
@@ -26,7 +25,6 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
   const [location, setLocation] = useState('')
   const [subscription, setSubscription] = useState<any>(null)
   const [stylePreferences, setStylePreferences] = useState<string[]>([])
-  const [fitPreference, setFitPreference] = useState('No preference')
   const [colorPreference, setColorPreference] = useState('No preference')
 
   const planLimits = {
@@ -37,6 +35,10 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
 
   const currentPlan = (subscription?.plan || 'free') as keyof typeof planLimits
   const currentLimits = planLimits[currentPlan] || planLimits.free
+  const asInputString = (value: unknown) => {
+    if (value === null || value === undefined) return ''
+    return String(value)
+  }
 
   useEffect(() => {
     if (user) fetchProfile()
@@ -51,14 +53,14 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
       .single()
 
     if (data) {
-      setName(data.name || '')
-      setEmail(data.email || user.email || '')
-      setPhone(data.phone || '')
-      setGender(data.gender || '')
-      setDateOfBirth(data.date_of_birth || '')
-      setLocation(data.location || '')
+      setName(asInputString(data.name))
+      setEmail(asInputString(data.email || user.email))
+      setPhone(asInputString(data.phone))
+      setGender(asInputString(data.gender))
+      setDateOfBirth(asInputString(data.date_of_birth))
+      setLocation(asInputString(data.location))
     } else if (error) {
-      setEmail(user.email || '')
+      setEmail(asInputString(user.email))
     }
 
     try {
@@ -66,12 +68,10 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
       if (savedStyleProfile) {
         const parsed = JSON.parse(savedStyleProfile)
         setStylePreferences(Array.isArray(parsed.stylePreferences) ? parsed.stylePreferences : [])
-        setFitPreference(parsed.fitPreference || 'No preference')
-        setColorPreference(parsed.colorPreference || 'No preference')
+        setColorPreference(asInputString(parsed.colorPreference || 'No preference'))
       }
     } catch {
       setStylePreferences([])
-      setFitPreference('No preference')
       setColorPreference('No preference')
     }
 
@@ -108,7 +108,6 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
     } else {
       window.localStorage.setItem(`${STYLE_PROFILE_KEY}:${user.id}`, JSON.stringify({
         stylePreferences,
-        fitPreference,
         colorPreference,
       }))
       setMessage('Profile saved.')
@@ -234,21 +233,12 @@ export default function ProfileSection({ user }: ProfileSectionProps) {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Fit direction</label>
-              <select value={fitPreference ?? 'No preference'} onChange={(e) => setFitPreference(e.target.value)}
-                className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]">
-                {FIT_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Color direction</label>
-              <select value={colorPreference ?? 'No preference'} onChange={(e) => setColorPreference(e.target.value)}
-                className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]">
-                {COLOR_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
-              </select>
-            </div>
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#8a7d70] mb-1.5">Color direction</label>
+            <select value={colorPreference ?? 'No preference'} onChange={(e) => setColorPreference(e.target.value)}
+              className="w-full h-12 px-4 rounded-xl border border-[#ded3c7] bg-[#fffaf4] text-sm focus:outline-none focus:ring-2 focus:ring-[#14110f]/15 focus:border-[#14110f]">
+              {COLOR_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+            </select>
           </div>
         </div>
 

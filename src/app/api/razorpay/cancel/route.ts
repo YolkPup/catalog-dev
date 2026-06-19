@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getRazorpay } from '../../../../lib/razorpay'
 import { createClient } from '@supabase/supabase-js'
 import { rateLimit, getClientIP } from '../../../../lib/rateLimit'
+import { requireApiUser } from '../../../../lib/apiAuth'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -21,16 +22,15 @@ export async function POST(req: Request) {
 
     try {
         const { userId } = await req.json()
-
-        if (!userId) {
-            return NextResponse.json({ error: 'Missing userId' }, { status: 400 })
-        }
+        const auth = await requireApiUser(userId)
+        if (auth.error) return auth.error
+        const authenticatedUserId = auth.user.id
 
         // Get the user's Razorpay subscription ID
         const { data: sub } = await supabase
             .from('subscriptions')
             .select('razorpay_subscription_id')
-            .eq('user_id', userId)
+            .eq('user_id', authenticatedUserId)
             .single()
 
         if (!sub?.razorpay_subscription_id) {
@@ -48,9 +48,9 @@ export async function POST(req: Request) {
                 status: 'canceled',
                 razorpay_subscription_id: null,
             })
-            .eq('user_id', userId)
+            .eq('user_id', authenticatedUserId)
 
-        console.log(`❌ Subscription cancelled by user: ${userId}`)
+        console.log(`❌ Subscription cancelled by user: ${authenticatedUserId}`)
 
         return NextResponse.json({ success: true })
     } catch (error) {

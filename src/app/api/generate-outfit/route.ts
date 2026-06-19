@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getOutfitProvider, OutfitItem } from '../../../lib/outfit'
-import { polishOutfitsForOccasion } from '../../../lib/outfit/guardrails'
+import { analyzeWardrobeForOccasion } from '../../../lib/outfit/guardrails'
+import { runAIStylistAgent, runOutfitCriticAgent, runStyleMemoryAgent } from '../../../lib/outfit/agents'
 import { rateLimit, getClientIP } from '../../../lib/rateLimit'
 import { checkUsageLimit, incrementUsage } from '../../../lib/subscription'
+import { requireApiUser } from '../../../lib/apiAuth'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -23,16 +25,19 @@ export async function POST(req: Request) {
 
   try {
     const { userId, occasion, occasionDescription, lockedItemId } = await req.json()
+    const auth = await requireApiUser(userId)
+    if (auth.error) return auth.error
+    const authenticatedUserId = auth.user.id
 
-    if (!userId || !occasion) {
+    if (!occasion) {
       return NextResponse.json(
-        { error: 'Missing userId or occasion' },
+        { error: 'Missing occasion' },
         { status: 400 }
       )
     }
 
     // Check subscription usage limit
-    const usage = await checkUsageLimit(userId, 'generations')
+    const usage = await checkUsageLimit(authenticatedUserId, 'generations')
     if (!usage.allowed) {
       return NextResponse.json(
         {
@@ -48,7 +53,7 @@ export async function POST(req: Request) {
     const { data: wardrobe, error: wardrobeError } = await supabase
       .from('clothing_items')
       .select('*')
-      .eq('user_id', userId)
+      .eq('user_id', authenticatedUserId)
 
     if (wardrobeError) {
       console.error("Wardrobe fetch error:", wardrobeError)
@@ -79,58 +84,89 @@ export async function POST(req: Request) {
       })
     )
 
-    // Fetch recently worn tops for the same occasion (to avoid repetition)
-    const { data: wornData } = await supabase
-      .from('worn_outfits')
-      .select('top_id, bottom_id, shoes_id')
-      .eq('user_id', userId)
-      .eq('occasion', occasion)
-      .order('created_at', { ascending: false })
-      .limit(10)
+    // Fetch style memory signals. These power the Style Memory Agent without a new table.
+    const [{ data: wornData }, { data: savedData }] = await Promise.all([
+      supabase
+        .from('worn_outfits')
+        .select('top_id, bottom_id, shoes_id, occasion, created_at')
+        .eq('user_id', authenticatedUserId)
+        .order('created_at', { ascending: false })
+        .limit(40),
+      supabase
+        .from('saved_outfits')
+        .select('top_id, bottom_id, shoes_id, occasion, created_at')
+        .eq('user_id', authenticatedUserId)
+        .order('created_at', { ascending: false })
+        .limit(40),
+    ])
 
     const recentlyWornItemIds = new Set<string>()
-    wornData?.forEach(w => {
+    wornData?.filter(w => String(w.occasion || '').toLowerCase() === String(occasion).toLowerCase()).slice(0, 10).forEach(w => {
       if (w.top_id) recentlyWornItemIds.add(w.top_id)
       if (w.bottom_id) recentlyWornItemIds.add(w.bottom_id)
       if (w.shoes_id) recentlyWornItemIds.add(w.shoes_id)
     })
 
-    console.log("RECENTLY WORN FOR", occasion, ":", Array.from(recentlyWornItemIds))
+    const readiness = analyzeWardrobeForOccasion(wardrobeWithUrls as OutfitItem[], occasion)
+    if (!readiness.ready) {
+      return NextResponse.json({
+        outfits: [],
+        message: readiness.message,
+        readiness,
+      })
+    }
 
-    // Get the outfit provider. OpenAI is used when configured; guardrails validate the AI output.
+    const styleMemory = runStyleMemoryAgent({
+      wardrobe: wardrobeWithUrls as OutfitItem[],
+      occasion,
+      savedOutfits: savedData,
+      wornOutfits: wornData,
+      recentlyWornItemIds: Array.from(recentlyWornItemIds),
+    })
+
+    // Get the outfit provider. OpenAI is used when configured; agents validate and personalize the output.
     const outfitProvider = getOutfitProvider()
 
-    // Generate outfits using AI
-    const outfits = await outfitProvider.generateOutfit(
-      wardrobeWithUrls as OutfitItem[],
-      occasion,
-      occasionDescription, // Pass the detailed description
-      Array.from(recentlyWornItemIds),
-      lockedItemId
-    )
-
-    const polished = polishOutfitsForOccasion({
+    const stylistRun = await runAIStylistAgent({
+      provider: outfitProvider,
       wardrobe: wardrobeWithUrls as OutfitItem[],
-      outfits: outfits || [],
       occasion,
+      occasionDescription,
+      recentlyWornItemIds: Array.from(recentlyWornItemIds),
+      lockedItemId,
+      memory: styleMemory,
+    })
+
+    const reviewed = runOutfitCriticAgent({
+      wardrobe: wardrobeWithUrls as OutfitItem[],
+      outfits: stylistRun.outfits || [],
+      occasion,
+      preferenceContext: stylistRun.enrichedContext,
       recentlyWornItemIds: Array.from(recentlyWornItemIds),
       lockedItemId,
       limit: 3,
-      allowFallbackCandidates: false,
+      memory: styleMemory,
     })
 
-    if (!polished.outfits || polished.outfits.length === 0) {
+    if (!reviewed.outfits || reviewed.outfits.length === 0) {
       return NextResponse.json({
         outfits: [],
-        message: `No complete, occasion-safe outfits are ready for "${occasion}". Add or retag the missing pieces in Wardrobe.`
+        message: readiness.message || `No complete, occasion-safe outfits are ready for "${occasion}". Add or retag the missing pieces in Wardrobe.`,
+        readiness,
+        agents: reviewed.agents,
       })
     }
 
     // Increment usage on success
-    await incrementUsage(userId, 'generations')
+    await incrementUsage(authenticatedUserId, 'generations')
 
     return NextResponse.json({
-      outfits: polished.outfits
+      outfits: reviewed.outfits,
+      agents: reviewed.agents,
+      diagnostics: {
+        readiness,
+        rejectedCount: reviewed.rejected.length,
+      },
     })
 
   } catch (error) {

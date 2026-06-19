@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import OpenAI from 'openai'
 import { rateLimit, getClientIP } from '../../../lib/rateLimit'
 import { canUseAIImages, incrementUsage } from '../../../lib/subscription'
+import { requireApiUser } from '../../../lib/apiAuth'
 
 type OutfitPiece = {
   subcategory?: string
@@ -35,15 +36,18 @@ export async function POST(req: Request) {
 
   try {
     const { userId, occasion, outfit, gender } = await req.json()
+    const auth = await requireApiUser(userId)
+    if (auth.error) return auth.error
+    const authenticatedUserId = auth.user.id
 
-    if (!userId || !occasion || !outfit) {
+    if (!occasion || !outfit) {
       return NextResponse.json(
-        { error: 'Missing userId, occasion, or outfit.' },
+        { error: 'Missing occasion or outfit.' },
         { status: 400 }
       )
     }
 
-    const imageAccess = await canUseAIImages(userId)
+    const imageAccess = await canUseAIImages(authenticatedUserId)
     if (!imageAccess.allowed) {
       const error = imageAccess.limit === 0
         ? `AI outfit images are available on paid plans. Current plan: ${imageAccess.plan}.`
@@ -110,7 +114,7 @@ export async function POST(req: Request) {
       )
     }
 
-    await incrementUsage(userId, 'ai_images')
+    await incrementUsage(authenticatedUserId, 'ai_images')
 
     return NextResponse.json({
       imageDataUrl: `data:image/png;base64,${b64}`,

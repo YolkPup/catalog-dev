@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getRazorpay, getRazorpayPlanId } from '../../../../lib/razorpay'
 import { rateLimit, getClientIP } from '../../../../lib/rateLimit'
+import { requireApiUser } from '../../../../lib/apiAuth'
 
 export async function POST(req: Request) {
     // Rate limit: 5 requests per minute per IP
@@ -15,8 +16,12 @@ export async function POST(req: Request) {
 
     try {
         const { planType, userId, email } = await req.json()
+        const auth = await requireApiUser(userId)
+        if (auth.error) return auth.error
+        const authenticatedUserId = auth.user.id
+        const authenticatedEmail = auth.user.email || email
 
-        if (!planType || !userId || !email) {
+        if (!planType || !authenticatedEmail) {
             return NextResponse.json(
                 { error: 'Missing required fields' },
                 { status: 400 }
@@ -38,8 +43,8 @@ export async function POST(req: Request) {
             total_count: 12, // 12 billing cycles max (1 year for monthly)
             quantity: 1,
             notes: {
-                supabase_user_id: userId,
-                email: email,
+                supabase_user_id: authenticatedUserId,
+                email: authenticatedEmail,
                 plan_type: planType,
             },
         })

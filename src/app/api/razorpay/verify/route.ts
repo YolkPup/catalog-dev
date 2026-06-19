@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { verifySignature } from '../../../../lib/razorpay'
 import { createClient } from '@supabase/supabase-js'
 import { rateLimit, getClientIP } from '../../../../lib/rateLimit'
+import { requireApiUser } from '../../../../lib/apiAuth'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -27,6 +28,9 @@ export async function POST(req: Request) {
             userId,
             planType,
         } = await req.json()
+        const auth = await requireApiUser(userId)
+        if (auth.error) return auth.error
+        const authenticatedUserId = auth.user.id
 
         if (!razorpay_payment_id || !razorpay_subscription_id || !razorpay_signature || !userId || !planType) {
             return NextResponse.json(
@@ -52,7 +56,7 @@ export async function POST(req: Request) {
 
         // Update subscription in Supabase
         await supabase.from('subscriptions').upsert({
-            user_id: userId,
+            user_id: authenticatedUserId,
             razorpay_subscription_id,
             razorpay_payment_id,
             plan: planType,
@@ -62,7 +66,7 @@ export async function POST(req: Request) {
             usage_reset_at: new Date().toISOString(),
         }, { onConflict: 'user_id' })
 
-        console.log(`✅ Subscription verified: ${userId} → ${planType}`)
+        console.log(`✅ Subscription verified: ${authenticatedUserId} → ${planType}`)
 
         return NextResponse.json({ success: true, plan: planType })
     } catch (error) {

@@ -6,10 +6,11 @@ import { supabase } from '../../../lib/supabase'
 interface SavedOutfitsSectionProps {
   user: any
   items: any[]
+  initialTab?: 'saved' | 'history'
 }
 
-export default function SavedOutfitsSection({ user, items: propItems }: SavedOutfitsSectionProps) {
-  const [activeTab, setActiveTab] = useState<'saved' | 'history'>('saved')
+export default function SavedOutfitsSection({ user, items: propItems, initialTab = 'saved' }: SavedOutfitsSectionProps) {
+  const [activeTab, setActiveTab] = useState<'saved' | 'history'>(initialTab)
   const [savedOutfits, setSavedOutfits] = useState<any[]>([])
   const [history, setHistory] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -21,6 +22,10 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
       setItems(propItems)
     }
   }, [propItems])
+
+  useEffect(() => {
+    setActiveTab(initialTab)
+  }, [initialTab])
 
   const fetchFreshItems = async () => {
     if (!user) return []
@@ -108,15 +113,23 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
-    const { data: existing } = await supabase
+    let duplicateQuery = supabase
       .from('worn_outfits')
       .select('*')
       .eq('user_id', user.id)
       .eq('occasion', outfit.occasion)
       .eq('top_id', outfit.top_id)
-      .eq('bottom_id', outfit.bottom_id)
-      .eq('shoes_id', outfit.shoes_id)
       .gte('created_at', today.toISOString())
+
+    duplicateQuery = outfit.bottom_id
+      ? duplicateQuery.eq('bottom_id', outfit.bottom_id)
+      : duplicateQuery.is('bottom_id', null)
+
+    duplicateQuery = outfit.shoes_id
+      ? duplicateQuery.eq('shoes_id', outfit.shoes_id)
+      : duplicateQuery.is('shoes_id', null)
+
+    const { data: existing } = await duplicateQuery
 
     if (existing && existing.length > 0) {
       setStatusMessage({ type: 'error', text: 'This outfit is already recorded for today.' })
@@ -196,6 +209,7 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
     Casual: ['Easy', 'Relaxed', 'Everyday'],
     'Date Night': ['Evening', 'Soft', 'Confident'],
     'Formal Event': ['Refined', 'Elevated', 'Occasion'],
+    Ethnic: ['Traditional', 'Elegant', 'Heritage'],
     Party: ['Bold', 'After-Dark', 'Statement'],
     Vacation: ['Resort', 'Breezy', 'Travel'],
     Interview: ['Composed', 'Focused', 'Professional'],
@@ -217,8 +231,9 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
       .slice(0, 2)
       .join(' and ')
     const pieces = outfitItems.map((item: any) => getItemName(item)).slice(0, 3).join(', ')
+    const verb = outfitItems.length === 1 ? 'makes' : 'make'
     if (colors && pieces) {
-      return sentenceCase(`${colors} tones keep this combination cohesive while ${pieces} make it ready for ${formatOccasion(outfit.occasion).toLowerCase()}.`)
+      return sentenceCase(`${colors} tones keep this combination cohesive while ${pieces} ${verb} it ready for ${formatOccasion(outfit.occasion).toLowerCase()}.`)
     }
     return sentenceCase(`A saved ${formatOccasion(outfit.occasion).toLowerCase()} combination ready to repeat.`)
   }
@@ -235,9 +250,13 @@ export default function SavedOutfitsSection({ user, items: propItems }: SavedOut
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.22em] text-[#9a6b43]">Collections</p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight">Saved looks</h1>
+            <h1 className="mt-2 text-3xl font-black tracking-tight">
+              {activeTab === 'saved' ? 'Saved looks' : 'Outfit history'}
+            </h1>
           </div>
-          <span className="rounded-full bg-[#f1e8dd] px-3 py-1.5 text-xs font-black uppercase tracking-[0.16em] text-[#756b63]">{currentList.length} outfits</span>
+          <span className="rounded-full bg-[#f1e8dd] px-3 py-1.5 text-xs font-black uppercase tracking-[0.16em] text-[#756b63]">
+            {currentList.length} {activeTab === 'saved' ? 'outfits' : 'records'}
+          </span>
         </div>
         {/* Tabs */}
         <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl bg-[#f4ece3] p-1">

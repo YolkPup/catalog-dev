@@ -9,6 +9,8 @@ interface HomeSectionProps {
     items: any[]
     setActiveSection: (s: any) => void
     onAddItem: () => void
+    onOpenSaved: () => void
+    onOpenHistory: () => void
 }
 
 const STYLE_TIPS = [
@@ -26,21 +28,27 @@ function getGreeting() {
     return 'Good evening'
 }
 
-export default function HomeSection({ user, items, setActiveSection, onAddItem }: HomeSectionProps) {
+export default function HomeSection({ user, items, setActiveSection, onAddItem, onOpenSaved, onOpenHistory }: HomeSectionProps) {
     const [profile, setProfile] = useState<any>(null)
-    const [savedCount, setSavedCount] = useState(0)
-    const [wornCount, setWornCount] = useState(0)
+    const [savedCount, setSavedCount] = useState<number | null>(null)
+    const [wornCount, setWornCount] = useState<number | null>(null)
 
     useEffect(() => {
         const load = async () => {
             const { data: p } = await supabase.from('profiles').select('*').eq('id', user.id).single()
             if (p) setProfile(p)
 
-            const { count: sc } = await supabase.from('saved_outfits').select('*', { count: 'exact', head: true }).eq('user_id', user.id)
-            setSavedCount(sc || 0)
+            const { data: savedRows } = await supabase
+                .from('saved_outfits')
+                .select('id')
+                .eq('user_id', user.id)
+            setSavedCount(savedRows?.length || 0)
 
-            const { count: wc } = await supabase.from('worn_outfits').select('*', { count: 'exact', head: true }).eq('user_id', user.id)
-            setWornCount(wc || 0)
+            const { data: wornRows } = await supabase
+                .from('worn_outfits')
+                .select('id')
+                .eq('user_id', user.id)
+            setWornCount(wornRows?.length || 0)
         }
         load()
     }, [user])
@@ -130,9 +138,9 @@ export default function HomeSection({ user, items, setActiveSection, onAddItem }
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {[
                         { value: totalItems, label: 'Wardrobe items', icon: 'checkroom', action: () => setActiveSection('wardrobe') },
-                        { value: favCount, label: 'Favorites', icon: 'favorite', action: () => setActiveSection('wardrobe') },
-                        { value: savedCount, label: 'Saved outfits', icon: 'bookmark', action: () => setActiveSection('saved') },
-                        { value: wornCount, label: 'Worn records', icon: 'history', action: () => setActiveSection('saved') },
+                        { value: favCount, label: 'Favorites', icon: 'favorite', action: () => setActiveSection('favorites') },
+                        { value: savedCount, label: 'Saved outfits', icon: 'bookmark', action: onOpenSaved },
+                        { value: wornCount, label: 'Worn records', icon: 'history', action: onOpenHistory },
                     ].map((stat) => (
                         <button
                             key={stat.label}
@@ -140,7 +148,7 @@ export default function HomeSection({ user, items, setActiveSection, onAddItem }
                             className="border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)] flex items-center justify-between rounded-2xl p-5 text-left transition-transform active:scale-[0.99]"
                         >
                             <div>
-                                <p className="text-3xl font-black tracking-tight">{stat.value}</p>
+                                <p className="text-3xl font-black tracking-tight">{stat.value ?? '...'}</p>
                                 <p className="mt-1 text-xs font-black uppercase tracking-[0.18em] text-[#8a7d70]">{stat.label}</p>
                             </div>
                             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f1e8dd] text-[#7a513b]">
@@ -317,7 +325,7 @@ export default function HomeSection({ user, items, setActiveSection, onAddItem }
                                 <p className="text-xs font-black uppercase tracking-[0.2em] text-[#9a6b43]">Shortlist</p>
                                 <h2 className="mt-1 text-xl font-black tracking-tight">Favorite pieces</h2>
                             </div>
-                            <button onClick={() => setActiveSection('wardrobe')} className="text-sm font-extrabold text-[#7a513b] hover:text-[#14110f]">
+                            <button onClick={() => setActiveSection('favorites')} className="text-sm font-extrabold text-[#7a513b] hover:text-[#14110f]">
                                 See all
                             </button>
                         </div>

@@ -3,30 +3,12 @@ import { getVisionProvider } from '../../../lib/vision'
 import { rateLimit, getClientIP } from '../../../lib/rateLimit'
 import { checkUsageLimit, incrementUsage } from '../../../lib/subscription'
 import type { VisionResult } from '../../../lib/vision/VisionProvider'
-
-function normalizeNoDressType(type?: string | null, subcategory?: string | null) {
-  const text = `${type || ''} ${subcategory || ''}`.toLowerCase()
-  if (!text.includes('dress') && !text.includes('gown') && !text.includes('jumpsuit') && !text.includes('romper')) {
-    return type || 'top'
-  }
-  if (['saree', 'sari', 'lehenga', 'kurti', 'kurta', 'anarkali', 'ethnic', 'traditional'].some(term => text.includes(term))) {
-    return 'ethnic'
-  }
-  return 'top'
-}
+import { requireApiUser } from '../../../lib/apiAuth'
 
 function normalizeClassification(result: VisionResult): VisionResult {
-  const detectedItems = Array.isArray(result.detectedItems)
-    ? result.detectedItems.map(item => ({
-      ...item,
-      type: normalizeNoDressType(item.type, item.subcategory),
-    }))
-    : []
-
   return {
     ...result,
-    type: normalizeNoDressType(result.type, result.subcategory),
-    detectedItems,
+    detectedItems: Array.isArray(result.detectedItems) ? result.detectedItems : [],
   }
 }
 
@@ -62,6 +44,9 @@ export async function POST(req: Request) {
 
   try {
     const { imageUrl, userId } = await req.json()
+    const auth = await requireApiUser(userId)
+    if (auth.error) return auth.error
+    const authenticatedUserId = auth.user.id
 
     if (!imageUrl) {
       return NextResponse.json(
@@ -71,8 +56,8 @@ export async function POST(req: Request) {
     }
 
     // Check subscription usage limit
-    if (userId) {
-      const usage = await checkUsageLimit(userId, 'classifications')
+    if (authenticatedUserId) {
+      const usage = await checkUsageLimit(authenticatedUserId, 'classifications')
       if (!usage.allowed) {
         return NextResponse.json(
           {
@@ -90,7 +75,7 @@ export async function POST(req: Request) {
     try {
       const result = normalizeClassification(await provider.classify(imageUrl))
       // Increment usage on success
-      if (userId) await incrementUsage(userId, 'classifications')
+      if (authenticatedUserId) await incrementUsage(authenticatedUserId, 'classifications')
       return NextResponse.json(result)
     } catch (err) {
       console.error("OPENAI CLASSIFICATION FAILED", err)

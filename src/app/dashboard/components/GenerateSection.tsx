@@ -22,7 +22,7 @@ const OCCASIONS: Record<string, { icon: string; desc: string }> = {
 }
 
 const GENERATED_OUTFITS_CACHE_MS = 5 * 60 * 1000
-const GENERATED_OUTFITS_CACHE_VERSION = 3
+const GENERATED_OUTFITS_CACHE_VERSION = 6
 const STYLE_PROFILE_KEY = 'catalogg-style-profile'
 
 type WeatherHint = {
@@ -41,17 +41,19 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const [actionMessage, setActionMessage] = useState<Record<number, string>>({})
   const [actionType, setActionType] = useState<Record<number, string>>({})
   const [styleProfile, setStyleProfile] = useState<any>(null)
+  const [agentInsights, setAgentInsights] = useState<any>(null)
   const [weatherHint] = useState<WeatherHint | null>(null)
   const [occasionMemory, setOccasionMemory] = useState<{ count: number; lastWorn: string | null }>({ count: 0, lastWorn: null })
 
   const cacheKey = user?.id ? `catalogg-generated-outfits:${user.id}` : ''
 
-  const cacheGeneratedOutfits = (nextOccasion: string, nextOutfits: any[]) => {
+  const cacheGeneratedOutfits = (nextOccasion: string, nextOutfits: any[], nextAgentInsights: any) => {
     if (!cacheKey || typeof window === 'undefined') return
     window.sessionStorage.setItem(cacheKey, JSON.stringify({
       version: GENERATED_OUTFITS_CACHE_VERSION,
       occasion: nextOccasion,
       outfits: nextOutfits,
+      agentInsights: nextAgentInsights,
       createdAt: Date.now(),
     }))
   }
@@ -80,6 +82,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
 
       setOccasion(cached.occasion || '')
       setOutfits(cached.outfits)
+      setAgentInsights(cached.agentInsights || null)
       setShowResults(true)
       setEmptyMessage('')
       setActionMessage({})
@@ -125,7 +128,6 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const buildOccasionContext = () => {
     const parts = []
     if (styleProfile?.stylePreferences?.length) parts.push(`Style preferences: ${styleProfile.stylePreferences.join(', ')}.`)
-    if (styleProfile?.fitPreference && styleProfile.fitPreference !== 'No preference') parts.push(`Fit preference: ${styleProfile.fitPreference}.`)
     if (styleProfile?.colorPreference && styleProfile.colorPreference !== 'No preference') parts.push(`Color preference: ${styleProfile.colorPreference}.`)
     if (weatherHint?.advice) parts.push(`Weather: ${weatherHint.temperature}C. ${weatherHint.advice}`)
     if (occasionMemory.count > 0) parts.push(`Avoid repeating recently worn ${occasion} combinations.`)
@@ -138,6 +140,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
     setShowResults(true)
     setEmptyMessage('')
     setOutfits([])
+    setAgentInsights(null)
     setActionMessage({})
     setActionType({})
 
@@ -154,12 +157,13 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
       }
       if (data.outfits.length === 0) {
         const smartGap = getSmartGapForOccasion(items, occasion)
-        setEmptyMessage(smartGap || 'No suitable items are ready for this occasion yet. Add or tag a few more pieces.')
+        setEmptyMessage(data.message || smartGap || 'No suitable items are ready for this occasion yet. Add or tag a few more pieces.')
         clearCachedOutfits()
         return
       }
       setOutfits(data.outfits)
-      cacheGeneratedOutfits(occasion, data.outfits)
+      setAgentInsights(data.agents || null)
+      cacheGeneratedOutfits(occasion, data.outfits, data.agents || null)
     } catch {
       setEmptyMessage('Connection issue. Please check your network and try again.')
     } finally {
@@ -170,18 +174,20 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const handleWear = async (o: any, index: number) => {
     setActionLoading(prev => ({ ...prev, [index]: true }))
     try {
-      const topId = o.top?.id
-      const bottomId = o.bottom?.id
+      const topId = o.dress?.id || o.top?.id || null
+      const bottomId = o.dress ? null : o.bottom?.id || null
+      const shoeId = o.shoes?.id || null
 
       if (topId) await supabase.from('clothing_items').update({ last_worn: new Date().toISOString() }).eq('id', topId)
       if (bottomId) await supabase.from('clothing_items').update({ last_worn: new Date().toISOString() }).eq('id', bottomId)
+      if (shoeId) await supabase.from('clothing_items').update({ last_worn: new Date().toISOString() }).eq('id', shoeId)
 
       const wearPayload = {
         user_id: user.id,
         occasion,
         top_id: topId,
         bottom_id: bottomId,
-        shoes_id: o.shoes?.id || null,
+        shoes_id: shoeId,
       }
       const { error } = await supabase.from('worn_outfits').insert(wearPayload)
       if (error) throw error
@@ -198,11 +204,14 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   const handleSave = async (o: any, index: number) => {
     setActionLoading(prev => ({ ...prev, [index]: true }))
     try {
+      const topId = o.dress?.id || o.top?.id || null
+      const bottomId = o.dress ? null : o.bottom?.id || null
+
       const savePayload = {
         user_id: user.id,
         occasion,
-        top_id: o.top?.id,
-        bottom_id: o.bottom?.id,
+        top_id: topId,
+        bottom_id: bottomId,
         shoes_id: o.shoes?.id || null,
         reasoning: o.reasoning || null,
       }
@@ -246,6 +255,13 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   }
 
   const outfitPieces = (o: any) => {
+    if (o.dress) {
+      return [
+        { role: 'Main piece', item: o.dress, icon: 'checkroom' },
+        { role: 'Shoes', item: o.shoes, icon: 'steps' },
+      ].filter(piece => piece.item)
+    }
+
     const pieces = [
       { role: 'Top', item: o.top, icon: 'checkroom' },
       { role: 'Bottom', item: o.bottom, icon: 'straighten' },
@@ -256,6 +272,10 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
   }
 
   const lookTitle = (o: any) => {
+    if (o.dress) {
+      return `${itemName(o.dress, 'Main piece')} look`
+    }
+
     const top = itemName(o.top, 'Top')
     const bottom = itemName(o.bottom, 'Bottom')
     return `${top} with ${bottom}`
@@ -271,12 +291,30 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
     return colors ? `${sentenceCase(colors)} palette` : `${occasion} ready`
   }
 
-  const trustSignals = (o: any) => [
-    { icon: 'checkroom', label: 'Using only your wardrobe' },
-    { icon: 'event_available', label: `Filtered for ${occasion}` },
-    ...(o.shoes ? [{ icon: 'done_all', label: 'Complete outfit' }] : []),
-    ...(occasionMemory.count > 0 ? [{ icon: 'history', label: 'Avoided recently worn items' }] : []),
-  ]
+  const agentCards = () => {
+    if (!agentInsights) return []
+    return [
+      agentInsights.stylist && {
+        icon: 'auto_fix_high',
+        title: agentInsights.stylist.name || 'AI Stylist Agent',
+        text: agentInsights.stylist.summary,
+      },
+      agentInsights.critic && {
+        icon: 'verified',
+        title: agentInsights.critic.name || 'Outfit Critic Agent',
+        text: agentInsights.critic.rejectedCount > 0
+          ? `${agentInsights.critic.rejectedCount} combinations reviewed and filtered before showing results.`
+          : agentInsights.critic.summary,
+      },
+      agentInsights.memory && {
+        icon: 'psychology',
+        title: agentInsights.memory.name || 'Style Memory Agent',
+        text: agentInsights.memory.status === 'active'
+          ? (agentInsights.memory.signals?.[0] || agentInsights.memory.summary)
+          : agentInsights.memory.summary,
+      },
+    ].filter(Boolean)
+  }
 
   if (showResults) {
     return (
@@ -284,7 +322,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
         <div className="mx-auto max-w-6xl space-y-6">
           <section className="border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)] rounded-[1.75rem] p-5 sm:p-7">
             <button
-              onClick={() => { clearCachedOutfits(); setShowResults(false); setOutfits([]); setOccasion('') }}
+              onClick={() => { clearCachedOutfits(); setShowResults(false); setOutfits([]); setAgentInsights(null); setOccasion('') }}
               className="mb-5 inline-flex items-center gap-2 rounded-xl border border-[#ded3c7] bg-[#fffaf4] px-3 py-2 text-sm font-extrabold text-[#5f564e] transition-colors hover:bg-white"
             >
               <span className="material-symbols-outlined text-[18px]">arrow_back</span>
@@ -311,6 +349,24 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
             </div>
           </section>
 
+          {!loading && outfits.length > 0 && agentInsights && (
+            <section className="grid gap-3 lg:grid-cols-3">
+              {agentCards().map((agent: any) => (
+                <div key={agent.title} className="rounded-2xl border border-[#e7ddd3] bg-white p-4 shadow-[0_16px_45px_rgba(53,40,30,0.08)]">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f1e8dd] text-[#7a513b]">
+                      <span className="material-symbols-outlined text-[20px]">{agent.icon}</span>
+                    </div>
+                    <div>
+                      <p className="text-xs font-black uppercase tracking-[0.16em] text-[#9a6b43]">{agent.title}</p>
+                      <p className="mt-1 text-sm font-bold leading-6 text-[#5f564e]">{agent.text}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
+
           {loading && (
             <section className="border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)] flex flex-col items-center justify-center rounded-[1.75rem] py-20 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#14110f] text-[#fffaf4]">
@@ -335,13 +391,12 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
             <div className="space-y-5">
               {outfits.map((o, index) => {
                 const pieces = outfitPieces(o)
-                const signals = trustSignals(o)
                 const note = sentenceCase(o.reasoning) || `This combination is filtered for ${occasion.toLowerCase()} and uses pieces already in your wardrobe.`
 
                 return (
                   <article key={index} className="overflow-hidden rounded-[1.75rem] border border-[#e7ddd3] bg-white shadow-[0_16px_45px_rgba(53,40,30,0.08)]">
                     <div className="border-b border-[#eadfd4] bg-[#fbf7f1] px-5 py-5 sm:px-6">
-                      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
+                      <div>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="rounded-full bg-[#14110f] px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-[#fffaf4]">
@@ -353,14 +408,6 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                           </div>
                           <h2 className="mt-4 text-2xl font-black tracking-tight sm:text-3xl">{lookTitle(o)}</h2>
                           <p className="mt-2 text-sm font-bold capitalize text-[#756b63]">{lookSubtitle(o)}</p>
-                        </div>
-                        <div className="flex flex-wrap gap-2 lg:max-w-sm lg:justify-end">
-                          {signals.map(signal => (
-                            <span key={signal.label} className="inline-flex items-center gap-1.5 rounded-full border border-[#eadfd4] bg-white px-3 py-1.5 text-xs font-extrabold text-[#5f564e]">
-                              <span className="material-symbols-outlined text-[15px] text-[#7a513b]">{signal.icon}</span>
-                              {signal.label}
-                            </span>
-                          ))}
                         </div>
                       </div>
                     </div>
@@ -399,6 +446,12 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                             <p className="text-xs font-black uppercase tracking-[0.18em] text-[#9a6b43]">Why this works</p>
                           </div>
                           <p className="text-sm font-medium leading-7 text-[#5b5048]">{note}</p>
+                          {o.styleNote && (
+                            <div className="mt-4 rounded-xl border border-[#eadfd4] bg-white px-3 py-3">
+                              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#9a6b43]">Style note</p>
+                              <p className="mt-1 text-sm font-medium leading-6 text-[#5b5048]">{sentenceCase(o.styleNote)}</p>
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -468,7 +521,7 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
           </div>
         </section>
 
-        <section className="grid gap-3 lg:grid-cols-2">
+        <section className="grid gap-3 lg:grid-cols-3">
           <div className="rounded-2xl border border-[#e7ddd3] bg-white p-4 shadow-[0_16px_45px_rgba(53,40,30,0.08)]">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f1e8dd] text-[#7a513b]">
@@ -482,6 +535,20 @@ export default function GenerateSection({ user, items }: GenerateSectionProps) {
                       ? `Worn ${occasionMemory.count} ${occasion} look${occasionMemory.count === 1 ? '' : 's'} recently. Last: ${occasionMemory.lastWorn ? new Date(occasionMemory.lastWorn).toLocaleDateString() : 'recently'}.`
                       : `No recent ${occasion} repeats.`
                     : 'Select an occasion to check repeats.'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#e7ddd3] bg-white p-4 shadow-[0_16px_45px_rgba(53,40,30,0.08)]">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f1e8dd] text-[#7a513b]">
+                <span className="material-symbols-outlined text-[20px]">verified</span>
+              </div>
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.16em] text-[#9a6b43]">Agent review</p>
+                <p className="mt-1 text-sm font-bold text-[#5f564e]">
+                  Stylist, Critic, and Memory agents review every generated look before you see it.
                 </p>
               </div>
             </div>
